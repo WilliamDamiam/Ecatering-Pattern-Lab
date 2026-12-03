@@ -1,5 +1,7 @@
 package vn.edu.patterrnsdemo.behavioral.Command;
 
+import java.util.Objects;
+
 public class CookDishCommand implements KitchenCommand
 {
     private final String dishName;
@@ -11,9 +13,14 @@ public class CookDishCommand implements KitchenCommand
             int quantity,
             Chef chefReceiver)
     {
-        this.dishName = dishName;
+        String name = Objects.requireNonNull(dishName, "Tên món ăn không được null.").strip();
+        if (name.isEmpty() || quantity <= 0)
+        {
+            throw new IllegalArgumentException("Tên món và số phần ăn phải hợp lệ.");
+        }
+        this.dishName = name;
         this.quantity = quantity;
-        this.chefReceiver = chefReceiver;
+        this.chefReceiver = Objects.requireNonNull(chefReceiver, "Chef không được null.");
     }
 
     @Override

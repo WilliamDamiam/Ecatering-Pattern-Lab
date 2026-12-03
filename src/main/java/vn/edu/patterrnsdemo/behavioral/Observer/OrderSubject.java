@@ -2,54 +2,67 @@ package vn.edu.patterrnsdemo.behavioral.Observer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class OrderSubject
 {
-    private List<OrderObserver> observersList = new ArrayList<>();
+    private final List<OrderObserver> observers = new ArrayList<>();
 
-    private String orderId;
-    private String orderStatus;
+    private final String orderId;
+    private String orderStatus = "Mới tạo";
 
     public OrderSubject(String orderId)
     {
-        this.orderId = orderId;
+        this.orderId = Objects.requireNonNull(orderId, "Mã đơn hàng không được null.");
     }
 
     public void attach(OrderObserver observer)
     {
-        if (!observersList.contains(observer))
+        Objects.requireNonNull(observer, "Observer không được null.");
+        if (!observers.contains(observer))
         {
-            observersList.add(observer);
+            observers.add(observer);
         }
     }
 
     public void detach(OrderObserver observer)
     {
-        observersList.remove(observer);
+        observers.remove(observer);
     }
 
-    public void setOrderStatus(String orderStatus)
+    public String setOrderStatus(String orderStatus)
     {
-        this.orderStatus = orderStatus;
+        String nextStatus = Objects.requireNonNull(orderStatus, "Trạng thái không được null.").strip();
+        if (nextStatus.isEmpty())
+        {
+            throw new IllegalArgumentException("Trạng thái không được rỗng.");
+        }
+        if (this.orderStatus.equals(nextStatus))
+        {
+            return "[Subject] Trạng thái giữ nguyên. Không phát thông báo.\n";
+        }
+        this.orderStatus = nextStatus;
+        return notifyObservers(nextStatus);
     }
 
-    public String notifyObservers()
+    private String notifyObservers(String status)
     {
         StringBuilder sb = new StringBuilder();
+        List<OrderObserver> recipients = List.copyOf(observers);
 
         sb.append("[Subject] Đơn hàng ")
                 .append(orderId)
                 .append(" chuyển trạng thái: ")
-                .append(orderStatus)
+                .append(status)
                 .append("\n");
 
         sb.append("[Subject] Thông báo đến ")
-                .append(observersList.size())
+                .append(recipients.size())
                 .append(" Observer...\n");
 
-        for (OrderObserver observer : observersList)
+        for (OrderObserver observer : recipients)
         {
-            sb.append(observer.update(orderStatus));
+            sb.append(observer.update(status));
         }
 
         return sb.toString();

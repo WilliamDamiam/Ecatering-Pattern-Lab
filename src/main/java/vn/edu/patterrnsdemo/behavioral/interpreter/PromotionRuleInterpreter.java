@@ -40,7 +40,7 @@ public final class PromotionRuleInterpreter {
 
         registerCondition(
                 "CUSTOMER_TYPE",
-                CustomerTypeExpression::new
+                PromotionRuleInterpreter::customerTypeExpression
         );
 
         registerCondition(
@@ -95,7 +95,7 @@ public final class PromotionRuleInterpreter {
             throw new IllegalArgumentException("Quy tắc không được rỗng.");
         }
 
-        List<String> tokens = tokenize(rule);
+        List<Token> tokens = tokenize(rule);
 
         return new Parser(
                 tokens,
@@ -117,6 +117,16 @@ public final class PromotionRuleInterpreter {
         return value.trim().toUpperCase(Locale.ROOT);
     }
 
+    private static Expression customerTypeExpression(ComparisonOperator operator, String value) {
+        if (operator == ComparisonOperators.GREATER_THAN
+                || operator == ComparisonOperators.GREATER_THAN_OR_EQUAL
+                || operator == ComparisonOperators.LESS_THAN
+                || operator == ComparisonOperators.LESS_THAN_OR_EQUAL) {
+            throw new IllegalArgumentException("CUSTOMER_TYPE là chuỗi và không hỗ trợ so sánh thứ tự.");
+        }
+        return new CustomerTypeExpression(operator, value);
+    }
+
     private static BigDecimal parseNumber(String value, String fieldName) {
         try {
             return new BigDecimal(value);
@@ -128,14 +138,16 @@ public final class PromotionRuleInterpreter {
         }
     }
 
+    private record Token(String text, boolean quoted) {}
+
     /**
      * Tokenizer hỗ trợ:
      * - Viết liền: ORDER_TOTAL>=500000
      * - Ngoặc: ( ... )
      * - Chuỗi có nháy: CUSTOMER_TYPE == "VIP MEMBER"
      */
-    private static List<String> tokenize(String source) {
-        List<String> tokens = new ArrayList<>();
+    private static List<Token> tokenize(String source) {
+        List<Token> tokens = new ArrayList<>();
         int index = 0;
 
         while (index < source.length()) {
@@ -147,7 +159,7 @@ public final class PromotionRuleInterpreter {
             }
 
             if (current == '(' || current == ')') {
-                tokens.add(String.valueOf(current));
+                tokens.add(new Token(String.valueOf(current), false));
                 index++;
                 continue;
             }
@@ -177,7 +189,7 @@ public final class PromotionRuleInterpreter {
                     );
                 }
 
-                tokens.add(value.toString());
+                tokens.add(new Token(value.toString(), true));
                 continue;
             }
 
@@ -192,7 +204,7 @@ public final class PromotionRuleInterpreter {
                     index++;
                 }
 
-                tokens.add(operator.toString());
+                tokens.add(new Token(operator.toString(), false));
                 continue;
             }
 
@@ -204,6 +216,8 @@ public final class PromotionRuleInterpreter {
                 if (Character.isWhitespace(character)
                         || character == '('
                         || character == ')'
+                        || character == '\''
+                        || character == '"'
                         || isComparisonCharacter(character)) {
                     break;
                 }
@@ -218,7 +232,7 @@ public final class PromotionRuleInterpreter {
                 );
             }
 
-            tokens.add(token.toString());
+            tokens.add(new Token(token.toString(), false));
         }
 
         return tokens;
@@ -234,13 +248,13 @@ public final class PromotionRuleInterpreter {
     /** Recursive-descent parser tạo cây AST đúng độ ưu tiên toán tử. */
     private static final class Parser {
 
-        private final List<String> tokens;
+        private final List<Token> tokens;
         private final Map<String, ComparisonOperator> operators;
         private final Map<String, TerminalExpressionFactory> conditionFactories;
         private int current;
 
         private Parser(
-                List<String> tokens,
+                List<Token> tokens,
                 Map<String, ComparisonOperator> operators,
                 Map<String, TerminalExpressionFactory> conditionFactories
         ) {
@@ -253,7 +267,7 @@ public final class PromotionRuleInterpreter {
             Expression root = parseOr();
 
             if (!isAtEnd()) {
-                throw error("Token không mong đợi: " + peek());
+                throw error("Token không mong đợi: " + peek().text());
             }
 
             return root;
@@ -294,7 +308,7 @@ public final class PromotionRuleInterpreter {
         }
 
         private Expression parseCondition() {
-            String field = consume("Thiếu tên trường điều kiện.");
+            String field = consumeSyntax("Thiếu tên trường điều kiện.");
             String normalizedField = field.toUpperCase(Locale.ROOT);
 
             TerminalExpressionFactory factory =
@@ -304,7 +318,7 @@ public final class PromotionRuleInterpreter {
                 throw error("Trường không được hỗ trợ: " + field);
             }
 
-            String operatorToken = consume(
+            String operatorToken = consumeSyntax(
                     "Thiếu toán tử sau trường " + field + "."
             );
             ComparisonOperator operator = operators.get(
@@ -315,23 +329,24 @@ public final class PromotionRuleInterpreter {
                 throw error("Toán tử không được hỗ trợ: " + operatorToken);
             }
 
-            String expectedValue = consume(
+            Token expectedValue = consume(
                     "Thiếu giá trị so sánh của trường " + field + "."
             );
-
-            if ("(".equals(expectedValue) || ")".equals(expectedValue)) {
-                throw error("Giá trị so sánh không hợp lệ: " + expectedValue);
+            String value = expectedValue.text();
+            if (!expectedValue.quoted()
+                    && ("(".equals(value) || ")".equals(value) || isComparisonCharacter(value.charAt(0)))) {
+                throw error("Giá trị so sánh không hợp lệ: " + value);
             }
 
             try {
-                return factory.create(operator, expectedValue);
+                return factory.create(operator, value);
             } catch (IllegalArgumentException exception) {
                 throw error(exception.getMessage());
             }
         }
 
         private boolean matchKeyword(String keyword) {
-            if (!isAtEnd() && peek().equalsIgnoreCase(keyword)) {
+            if (!isAtEnd() && !peek().quoted() && peek().text().equalsIgnoreCase(keyword)) {
                 current++;
                 return true;
             }
@@ -339,7 +354,7 @@ public final class PromotionRuleInterpreter {
         }
 
         private boolean match(String token) {
-            if (!isAtEnd() && peek().equals(token)) {
+            if (!isAtEnd() && !peek().quoted() && peek().text().equals(token)) {
                 current++;
                 return true;
             }
@@ -352,14 +367,22 @@ public final class PromotionRuleInterpreter {
             }
         }
 
-        private String consume(String message) {
+        private String consumeSyntax(String message) {
+            Token token = consume(message);
+            if (token.quoted()) {
+                throw error("Tên trường và toán tử phải viết ngoài dấu nháy: " + token.text());
+            }
+            return token.text();
+        }
+
+        private Token consume(String message) {
             if (isAtEnd()) {
                 throw error(message);
             }
             return tokens.get(current++);
         }
 
-        private String peek() {
+        private Token peek() {
             return tokens.get(current);
         }
 

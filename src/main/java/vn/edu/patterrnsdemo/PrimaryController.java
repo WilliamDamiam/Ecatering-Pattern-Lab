@@ -218,7 +218,7 @@ public class PrimaryController implements Initializable {
         }
 
         totalPatternLabel.setText(String.valueOf(PATTERNS.size()));
-        footerLoadedLabel.setText(PATTERNS.size() + " pattern implementations loaded");
+        footerLoadedLabel.setText(PATTERNS.size() + " mẫu thiết kế");
 
         patternListView.setItems(visiblePatterns);
         patternListView.getSelectionModel().selectedItemProperty().addListener(
@@ -287,7 +287,7 @@ public class PrimaryController implements Initializable {
             }
         });
 
-        Label placeholder = new Label("Không tìm thấy Design Pattern");
+        Label placeholder = new Label("Không tìm thấy mẫu");
         placeholder.getStyleClass().add("empty-list-label");
         patternListView.setPlaceholder(placeholder);
     }
@@ -404,11 +404,11 @@ public class PrimaryController implements Initializable {
         workspaceModeDot.getStyleClass().remove("mode-structure");
         if (showStructure) {
             workspaceModeDot.getStyleClass().add("mode-structure");
-            workspaceModeTitle.setText("PATTERN STRUCTURE VIEWER");
+            workspaceModeTitle.setText("Sơ đồ cấu trúc");
             workspaceModeCaption.setText("Bản đồ vai trò và quan hệ của mẫu đang chọn");
         } else {
-            workspaceModeTitle.setText("LIVE EXECUTION CONSOLE");
-            workspaceModeCaption.setText("Kết quả thực thi nghiệp vụ theo thời gian thực");
+            workspaceModeTitle.setText("Kết quả mô phỏng");
+            workspaceModeCaption.setText("Theo dõi từng bước xử lý và kết quả kiểm tra");
         }
 
         outputActionsBox.setVisible(!showStructure);
@@ -528,22 +528,18 @@ public class PrimaryController implements Initializable {
     private void updatePatternDetails(String patternName) {
         PatternDetail detail = PATTERNS.get(patternName);
         if (detail == null) {
-            workspaceEyebrow.setText("PATTERN CATALOG");
-            workspaceTitle.setText("Không tìm thấy Pattern");
+            workspaceEyebrow.setText("THƯ VIỆN");
+            workspaceTitle.setText("Không tìm thấy mẫu");
             workspaceSubtitle.setText("Thử từ khóa khác hoặc chọn lại bộ lọc ở thanh điều hướng.");
             patternNumberLabel.setText("--");
-            patternFamilyLabel.setText("NO RESULT");
-            patternIntentLabel.setText("Search again");
+            patternFamilyLabel.setText("Không có kết quả");
+            patternIntentLabel.setText("Tìm lại");
             runButton.setDisable(true);
             updateStructureViewer(null);
             return;
         }
 
-        workspaceEyebrow.setText(
-                detail.family.displayName.toUpperCase(Locale.ROOT)
-                        + "  •  DESIGN PATTERN "
-                        + String.format(Locale.ROOT, "%02d/%02d", detail.number, PATTERNS.size())
-        );
+        workspaceEyebrow.setText(detail.family.displayName.toUpperCase(Locale.ROOT));
         workspaceTitle.setText(detail.name);
         workspaceSubtitle.setText(detail.description);
         patternNumberLabel.setText(String.format(Locale.ROOT, "%02d", detail.number));
@@ -569,20 +565,18 @@ public class PrimaryController implements Initializable {
         if (selectedPattern == null) {
             renderSingleMessage("! HỆ THỐNG: Hãy chọn một Design Pattern trước khi chạy.",
                     "console-warning");
-            showToast(ToastType.WARNING, "CHƯA CHỌN PATTERN", "Chọn một mục trong Pattern Navigator.");
+            showToast(ToastType.WARNING, "Chưa chọn mẫu", "Chọn một mục trong thư viện để chạy.");
             return;
         }
 
         running = true;
         runButton.setDisable(true);
-        runButton.setText("◼   ĐANG THỰC THI...");
+        runButton.setText("Đang chạy…");
         startRunButtonAnimation();
         setExecutionState(ExecutionState.RUNNING);
         renderRunningMessage(selectedPattern);
 
-        PauseTransition simulatedBoot = new PauseTransition(Duration.millis(320));
-        simulatedBoot.setOnFinished(event -> executeSelectedPattern(selectedPattern));
-        simulatedBoot.play();
+        Platform.runLater(() -> executeSelectedPattern(selectedPattern));
     }
 
     private void executeSelectedPattern(String selectedPattern) {
@@ -592,20 +586,24 @@ public class PrimaryController implements Initializable {
             String output = DesignPatternTester.runTest(selectedPattern);
             long elapsedMillis = Math.max(1L, (System.nanoTime() - startedAt) / 1_000_000L);
 
-            renderTestOutput(selectedPattern, output, elapsedMillis, () -> {
-                setExecutionState(ExecutionState.SUCCESS);
+            boolean passed = !output.isBlank() && output.lines().noneMatch(
+                    line -> line.stripLeading().startsWith("==> Đánh giá: FAIL"));
+            ExecutionState result = passed ? ExecutionState.SUCCESS : ExecutionState.ERROR;
+            renderTestOutput(selectedPattern, output, elapsedMillis, passed, () -> {
+                setExecutionState(result);
                 showToast(
-                        ToastType.SUCCESS,
-                        "EXECUTION COMPLETED",
-                        selectedPattern + " chạy thành công trong " + elapsedMillis + " ms"
+                        passed ? ToastType.SUCCESS : ToastType.ERROR,
+                        passed ? "Mô phỏng hoàn tất" : "Kiểm tra thất bại",
+                        passed ? selectedPattern + " · " + elapsedMillis + " ms"
+                                : "Xem kết quả để biết bước kiểm tra nào chưa đạt."
                 );
-                finishRunButton(ExecutionState.SUCCESS);
+                finishRunButton(result);
             });
         } catch (RuntimeException exception) {
             String errorMessage = safeMessage(exception);
             renderExecutionError(selectedPattern, exception, () -> {
                 setExecutionState(ExecutionState.ERROR);
-                showToast(ToastType.ERROR, "EXECUTION FAILED", errorMessage);
+                showToast(ToastType.ERROR, "Lỗi khi mô phỏng", errorMessage);
                 finishRunButton(ExecutionState.ERROR);
             });
         }
@@ -647,7 +645,7 @@ public class PrimaryController implements Initializable {
 
         boolean success = state == ExecutionState.SUCCESS;
         runButton.getStyleClass().add(success ? "run-button-success" : "run-button-error");
-        runButton.setText(success ? "✓   HOÀN TẤT" : "×   THẤT BẠI");
+        runButton.setText(success ? "✓  Hoàn tất" : "×  Thất bại");
 
         if (animationsEnabled) {
             ScaleTransition pop = new ScaleTransition(Duration.millis(170), runButton);
@@ -670,7 +668,7 @@ public class PrimaryController implements Initializable {
         );
         runButton.setScaleX(1);
         runButton.setScaleY(1);
-        runButton.setText("▶   KÍCH HOẠT TEST");
+        runButton.setText("▶  Chạy mô phỏng");
         running = false;
         runButton.setDisable(patternListView.getSelectionModel().getSelectedItem() == null);
     }
@@ -680,13 +678,13 @@ public class PrimaryController implements Initializable {
         structureRenderDirty = true;
 
         if (activeStructure == null) {
-            structurePatternName.setText("NO BLUEPRINT SELECTED");
-            structureFamilyBadge.setText("PATTERN CATALOG");
+            structurePatternName.setText("Chưa chọn mẫu");
+            structureFamilyBadge.setText("THƯ VIỆN");
             structureMechanismLabel.setText(
                     "Chọn một Design Pattern để xem vai trò và hướng tương tác giữa các thành phần."
             );
         } else {
-            structurePatternName.setText(patternName.toUpperCase(Locale.ROOT) + " BLUEPRINT");
+            structurePatternName.setText(patternName);
             structureFamilyBadge.setText(activeStructure.family.displayName.toUpperCase(Locale.ROOT));
             structureMechanismLabel.setText(activeStructure.mechanism);
         }
@@ -1043,14 +1041,14 @@ public class PrimaryController implements Initializable {
     private void handleCopyConsole() {
         String output = getConsolePlainText();
         if (output.trim().isEmpty()) {
-            showToast(ToastType.WARNING, "CONSOLE EMPTY", "Chưa có nội dung để sao chép.");
+            showToast(ToastType.WARNING, "Kết quả trống", "Chưa có nội dung để sao chép.");
             return;
         }
 
         ClipboardContent content = new ClipboardContent();
         content.putString(output);
         Clipboard.getSystemClipboard().setContent(content);
-        showToast(ToastType.SUCCESS, "COPIED TO CLIPBOARD", "Đã sao chép toàn bộ kết quả console.");
+        showToast(ToastType.SUCCESS, "Đã sao chép", "Kết quả đã được lưu vào bộ nhớ tạm.");
     }
 
     private String getConsolePlainText() {
@@ -1067,9 +1065,7 @@ public class PrimaryController implements Initializable {
         consoleTextFlow.getChildren().clear();
         appendConsoleLine("$ e-catering test --pattern \"" + patternName + "\"", "console-command");
         appendConsoleLine("", "console-normal");
-        appendConsoleLine("● Initializing pattern runtime...", "console-running");
-        appendConsoleLine("● Resolving business scenario...", "console-running");
-        appendConsoleLine("● Executing automated test...", "console-running");
+        appendConsoleLine("● Đang chạy kịch bản và kiểm tra kết quả…", "console-running");
         animateConsole();
         revealConsoleLines(null);
     }
@@ -1077,11 +1073,12 @@ public class PrimaryController implements Initializable {
     private void renderTestOutput(String patternName,
                                   String output,
                                   long elapsedMillis,
+                                  boolean passed,
                                   Runnable onFinished) {
         consoleTextFlow.getChildren().clear();
         appendConsoleLine("$ e-catering test --pattern \"" + patternName + "\"", "console-command");
         appendConsoleLine(
-                "  EXECUTION REPORT  •  " + elapsedMillis + " ms  •  UTF-8",
+                "  BÁO CÁO MÔ PHỎNG  ·  " + elapsedMillis + " ms",
                 "console-meta"
         );
         appendConsoleLine("────────────────────────────────────────────────────────────", "console-divider-text");
@@ -1096,7 +1093,8 @@ public class PrimaryController implements Initializable {
         }
 
         appendConsoleLine("", "console-normal");
-        appendConsoleLine("✓ Process finished successfully · exit code 0", "console-success");
+        appendConsoleLine(passed ? "✓ Mô phỏng hoàn tất" : "× Kiểm tra thất bại",
+                passed ? "console-success" : "console-error");
         animateConsole();
         revealConsoleLines(onFinished);
     }
@@ -1107,10 +1105,9 @@ public class PrimaryController implements Initializable {
         consoleTextFlow.getChildren().clear();
         appendConsoleLine("$ e-catering test --pattern \"" + patternName + "\"", "console-command");
         appendConsoleLine("────────────────────────────────────────────────────────────", "console-divider-text");
-        appendConsoleLine("✕ EXECUTION FAILED", "console-error");
+        appendConsoleLine("× Lỗi khi mô phỏng", "console-error");
         appendConsoleLine(exception.getClass().getSimpleName() + ": " + safeMessage(exception),
                 "console-error");
-        appendConsoleLine("Process finished · exit code 1", "console-error");
         animateConsole();
         revealConsoleLines(onFinished);
     }
@@ -1124,11 +1121,10 @@ public class PrimaryController implements Initializable {
 
     private void showConsoleWelcome() {
         consoleTextFlow.getChildren().clear();
-        appendConsoleLine("E-CATERING PATTERN LAB  /  INTERACTIVE CONSOLE", "console-meta");
+        appendConsoleLine("SẴN SÀNG MÔ PHỎNG", "console-meta");
         appendConsoleLine("────────────────────────────────────────────────────────────", "console-divider-text");
-        appendConsoleLine("› Chọn một Design Pattern trong Navigator.", "console-muted");
-        appendConsoleLine("› Nhấn KÍCH HOẠT TEST hoặc phím Enter để bắt đầu.", "console-muted");
-        appendConsoleLine("› Ctrl+K: tìm kiếm  •  Esc: xóa console", "console-hint");
+        appendConsoleLine("› Chọn một mẫu, sau đó bấm Chạy mô phỏng hoặc nhấn Enter.", "console-muted");
+        appendConsoleLine("› Ctrl+K để tìm mẫu  ·  Esc để xóa kết quả", "console-hint");
         revealConsoleLines(null);
     }
 
@@ -1144,6 +1140,12 @@ public class PrimaryController implements Initializable {
 
         if (trimmed.isEmpty()) {
             return "console-normal";
+        }
+        if (trimmed.startsWith("==> Đánh giá: FAIL")) {
+            return "console-error";
+        }
+        if (trimmed.startsWith("==> Đánh giá: PASS") || trimmed.startsWith("==> Đánh giá: Đạt")) {
+            return "console-success";
         }
         if (lower.contains("exception") || lower.contains("error") || lower.contains("lỗi")
                 || lower.contains("false") || lower.contains("không đạt")) {
@@ -1341,122 +1343,122 @@ public class PrimaryController implements Initializable {
                 link(0, 1, "calls"), link(1, 2, "returns"), link(2, 3, "owns"));
 
         putStructure(structures, "Abstract Factory", StructureLayout.BRANCH,
-                "Client làm việc với AbstractFactory; mỗi factory cụ thể tạo ra một họ sản phẩm tương thích mà Client không biết lớp thật.",
+                "Mỗi MenuFactory tạo một cặp Food và Drink cùng phong cách. Factory Á hoặc Âu quyết định các món cụ thể.",
                 parts(
                         part("Consumer", "Client"),
-                        part("Factory contract", "AbstractFactory"),
-                        part("Product family", "Product A"),
-                        part("Product family", "Product B")
+                        part("Factory contract", "MenuFactory"),
+                        part("Món ăn", "Food"),
+                        part("Đồ uống", "Drink")
                 ),
                 link(0, 1, "uses"), link(1, 2, "creates"), link(1, 3, "creates"));
 
         putStructure(structures, "Factory Method", StructureLayout.LINEAR,
-                "Creator định nghĩa factoryMethod(); lớp con ghi đè phương thức này để quyết định ConcreteProduct được tạo lúc chạy.",
+                "FoodCreator dùng chung quy trình tạo mục thực đơn. factoryMethod() chọn salad hoặc steak tùy creator cụ thể.",
                 parts(
                         part("Consumer", "Client"),
-                        part("Base type", "Creator"),
+                        part("Base type", "FoodCreator"),
                         part("Creation hook", "factoryMethod()"),
-                        part("Result", "ConcreteProduct")
+                        part("Result", "MenuItem")
                 ),
                 link(0, 1, "requests"), link(1, 2, "delegates"), link(2, 3, "creates"));
 
         putStructure(structures, "Builder", StructureLayout.LINEAR,
-                "Director điều phối từng bước qua Builder; ConcreteBuilder tích lũy trạng thái và xuất ra Product hoàn chỉnh.",
+                "OrderBuilder giữ danh sách món và các tùy chọn. Mỗi lần build() tạo một Order bất biến.",
                 parts(
-                        part("Orchestrator", "Director"),
-                        part("Build contract", "Builder"),
-                        part("Implementation", "ConcreteBuilder"),
-                        part("Result", "Product")
+                        part("Người đặt", "Client"),
+                        part("Tùy chọn", "OrderBuilder"),
+                        part("Tạo đơn", "build()"),
+                        part("Đơn bất biến", "Order")
                 ),
-                link(0, 1, "directs"), link(1, 2, "implemented"), link(2, 3, "builds"));
+                link(0, 1, "configures"), link(1, 2, "calls"), link(2, 3, "builds"));
 
         putStructure(structures, "Prototype", StructureLayout.LINEAR,
-                "Client yêu cầu clone() trên một Prototype đã cấu hình để nhận bản sao mới mà không phụ thuộc constructor cụ thể.",
+                "MenuPrototypeManager lưu bản mẫu. SpecialCombo sao chép cả từng món con để dữ liệu của các bản sao độc lập.",
                 parts(
                         part("Consumer", "Client"),
-                        part("Prototype", "Configured Object"),
+                        part("Kho bản mẫu", "MenuPrototypeManager"),
                         part("Copy operation", "clone()"),
-                        part("Result", "Cloned Object")
+                        part("Bản sao sâu", "SpecialCombo")
                 ),
                 link(0, 1, "selects"), link(1, 2, "invokes"), link(2, 3, "copies"));
 
         putStructure(structures, "Adapter", StructureLayout.LINEAR,
-                "Adapter nhận lời gọi theo Target interface, chuyển đổi dữ liệu rồi ủy quyền cho Adaptee có giao diện không tương thích.",
+                "MomoPaymentAdapter nhận số tiền qua OrderPayment, kiểm tra giá trị sau khi làm tròn rồi gọi makeDeposit(int) của SDK mô phỏng.",
                 parts(
                         part("Consumer", "Client"),
-                        part("Expected API", "Target"),
-                        part("Translator", "Adapter"),
-                        part("Legacy API", "Adaptee")
+                        part("Target", "OrderPayment"),
+                        part("Adapter", "MomoPaymentAdapter"),
+                        part("Adaptee", "ThirdPartyMomoAPI")
                 ),
-                link(0, 1, "calls"), link(1, 2, "routes"), link(2, 3, "adapts"));
+                link(0, 1, "calls"), link(2, 1, "implements"), link(2, 3, "delegates"));
 
         putStructure(structures, "Bridge", StructureLayout.HUB,
-                "Abstraction giữ tham chiếu tới Implementor và ủy quyền công việc; hai hệ phân cấp có thể mở rộng độc lập.",
+                "VegetarianMenu và MeatMenu chọn nội dung món ăn. MenuAbstraction giữ DisplayPlatform để cùng một thực đơn có thể hiển thị trên điện thoại, web hoặc TV.",
                 parts(
-                        part("Abstraction", "Service"),
-                        part("Consumer", "Client"),
-                        part("Extension", "RefinedAbstraction"),
-                        part("Implementation", "Implementor")
+                        part("Abstraction", "MenuAbstraction"),
+                        part("Refinement", "VegetarianMenu"),
+                        part("Implementor", "DisplayPlatform"),
+                        part("Platform", "MobileAppView")
                 ),
-                link(1, 0, "uses"), link(2, 0, "extends"), link(0, 3, "delegates"));
+                link(1, 0, "extends"), link(0, 2, "delegates"), link(3, 2, "implements"));
 
         putStructure(structures, "Composite", StructureLayout.TREE,
-                "Leaf và Composite cùng hiện thực Component; Composite chứa các Component con để Client xử lý phần tử và cả cây thống nhất.",
+                "SingleItem và ComboItem đều là MenuComponent. ComboItem tính giá bằng cách gọi getPrice() trên từng phần tử con, kể cả combo lồng, và chặn thao tác tạo vòng lặp.",
                 parts(
-                        part("Common contract", "Component"),
-                        part("Terminal node", "Leaf"),
-                        part("Container", "Composite"),
-                        part("Nested item", "Child Component")
+                        part("Component", "MenuComponent"),
+                        part("Leaf", "SingleItem"),
+                        part("Composite", "ComboItem"),
+                        part("Nested combo", "ComboItem")
                 ),
-                link(0, 1, "implemented"), link(0, 2, "implemented"), link(2, 3, "contains"));
+                link(1, 0, "implements"), link(2, 0, "implements"), link(2, 3, "contains"));
 
         putStructure(structures, "Decorator", StructureLayout.LINEAR,
-                "Decorator giữ một Component bên trong, chuyển tiếp lời gọi rồi bổ sung hành vi trước hoặc sau mà không sửa lớp gốc.",
+                "ToppingDecorator bọc một MenuComponent. ExtraEgg có thể bọc ExtraCheese để từng lớp cộng tên và giá topping khi gọi getName() hoặc getPrice().",
                 parts(
                         part("Consumer", "Client"),
-                        part("Contract", "Component"),
-                        part("Wrapper", "Decorator"),
-                        part("Wrapped object", "ConcreteComponent")
+                        part("Outer topping", "ExtraEgg"),
+                        part("Inner topping", "ExtraCheese"),
+                        part("Base dish", "BasicItem")
                 ),
-                link(0, 1, "uses"), link(1, 2, "decorated"), link(2, 3, "wraps"));
+                link(0, 1, "calls"), link(1, 2, "wraps"), link(2, 3, "wraps"));
 
-        putStructure(structures, "Facade", StructureLayout.BRANCH,
-                "Client gọi một API đơn giản trên Facade; Facade phối hợp nhiều subsystem phức tạp phía sau.",
+        putStructure(structures, "Facade", StructureLayout.TREE,
+                "OrderFacade thực hiện ba bước qua quickPlaceOrder(). Khi giữ nguyên liệu thành công, nó tạo hóa đơn rồi gửi xác nhận. Giỏ hết nguyên liệu dừng ngay ở kho.",
                 parts(
-                        part("Consumer", "Client"),
-                        part("Unified API", "Facade"),
-                        part("Internal module", "Subsystem A"),
-                        part("Internal module", "Subsystem B")
+                        part("Facade", "OrderFacade"),
+                        part("Inventory", "StockService"),
+                        part("Billing", "InvoiceService"),
+                        part("Messaging", "SmsService")
                 ),
-                link(0, 1, "calls"), link(1, 2, "coordinates"), link(1, 3, "coordinates"));
+                link(0, 1, "reserves"), link(0, 2, "invoices"), link(0, 3, "notifies"));
 
         putStructure(structures, "Flyweight", StructureLayout.HUB,
-                "FlyweightFactory tái sử dụng trạng thái nội tại dùng chung; Client chỉ truyền trạng thái ngoại tại cho từng lần xử lý.",
+                "TagFactory chia sẻ IngredientTag khi tên, biểu tượng và cảnh báo đều giống nhau. Vị trí hiển thị được truyền riêng vào drawTag() mỗi lần gọi.",
                 parts(
-                        part("Object pool", "FlyweightFactory"),
+                        part("Flyweight", "IngredientTag"),
+                        part("Factory", "TagFactory"),
                         part("Consumer", "Client"),
-                        part("Shared object", "Flyweight"),
-                        part("Runtime data", "Extrinsic State")
+                        part("Extrinsic state", "positionOnScreen")
                 ),
-                link(1, 0, "requests"), link(0, 2, "reuses"), link(1, 3, "supplies"));
+                link(2, 1, "getTag"), link(1, 0, "shares"), link(2, 0, "drawTag"), link(3, 0, "argument"));
 
-        putStructure(structures, "Proxy", StructureLayout.LINEAR,
-                "Proxy cùng interface với RealSubject, chặn lời gọi để kiểm tra quyền, cache hoặc lazy-load trước khi chuyển tiếp.",
+        putStructure(structures, "Proxy", StructureLayout.HUB,
+                "AccessControlProxy cùng triển khai ReportService với RealReportService. Proxy kiểm tra vai trò và mã cửa hàng trước khi chuyển tiếp yêu cầu xem doanh thu.",
                 parts(
+                        part("Proxy", "AccessControlProxy"),
                         part("Consumer", "Client"),
-                        part("Contract", "Subject"),
-                        part("Gatekeeper", "Proxy"),
-                        part("Real service", "RealSubject")
+                        part("Subject", "ReportService"),
+                        part("Real subject", "RealReportService")
                 ),
-                link(0, 1, "calls"), link(1, 2, "represented"), link(2, 3, "controls"));
+                link(1, 0, "calls"), link(0, 2, "implements"), link(3, 2, "implements"), link(0, 3, "forwards"));
 
         putStructure(structures, "Chain of Responsibility", StructureLayout.LINEAR,
-                "Request chạy qua chuỗi Handler; mỗi mắt xích xử lý hoặc chuyển tiếp cho Handler kế tiếp cho tới khi hoàn tất.",
+                "Chỉ khi tài khoản hợp lệ mới kiểm tra tồn kho, rồi đến số dư. Bước đầu tiên thất bại sẽ dừng chuỗi.",
                 parts(
-                        part("Input", "Request"),
-                        part("Handler", "Validation"),
-                        part("Handler", "Authorization"),
-                        part("Handler", "Processing")
+                        part("Yêu cầu", "Đơn hàng"),
+                        part("Tài khoản", "AccountCheck"),
+                        part("Tồn kho", "StockCheck"),
+                        part("Số dư", "BalanceCheck")
                 ),
                 link(0, 1, "enters"), link(1, 2, "passes"), link(2, 3, "passes"));
 
@@ -1464,92 +1466,92 @@ public class PrimaryController implements Initializable {
                 "Invoker chỉ biết Command; ConcreteCommand đóng gói yêu cầu và gọi Receiver để thực hiện nghiệp vụ thật.",
                 parts(
                         part("Configurator", "Client"),
-                        part("Trigger", "Invoker"),
-                        part("Request object", "Command"),
-                        part("Executor", "Receiver")
+                        part("Trigger", "WaiterInvoker"),
+                        part("Request object", "CookDishCommand"),
+                        part("Executor", "Chef")
                 ),
                 link(0, 1, "configures"), link(1, 2, "executes"), link(2, 3, "invokes"));
 
         putStructure(structures, "Interpreter", StructureLayout.TREE,
                 "Parser dựng cây Expression; các Terminal và Non-terminal cùng interpret(context) rồi kết hợp kết quả từ dưới lên.",
                 parts(
-                        part("Grammar root", "Expression"),
-                        part("Leaf rule", "TerminalExpression"),
-                        part("Composite rule", "And / Or"),
+                        part("Rule contract", "Expression"),
+                        part("Leaf rule", "OrderTotalExpression"),
+                        part("Composite rule", "AndExpression"),
                         part("Input data", "OrderContext")
                 ),
-                link(0, 1, "contains"), link(0, 2, "composes"), link(2, 3, "interprets"));
+                link(1, 0, "implements"), link(2, 0, "implements"), link(2, 3, "interprets"));
 
         putStructure(structures, "Iterator", StructureLayout.LINEAR,
                 "Aggregate tạo Iterator; Client gọi hasNext()/next() để duyệt phần tử mà không thấy cấu trúc lưu trữ bên trong.",
                 parts(
                         part("Consumer", "Client"),
-                        part("Collection", "Aggregate"),
-                        part("Cursor", "Iterator"),
-                        part("Data", "Elements")
+                        part("Collection", "MenuCollection"),
+                        part("Cursor", "ListMenuIterator"),
+                        part("Data", "MenuItem")
                 ),
                 link(0, 1, "requests"), link(1, 2, "creates"), link(2, 3, "traverses"));
 
         putStructure(structures, "Mediator", StructureLayout.HUB,
                 "Các Colleague không gọi trực tiếp nhau; mọi thông điệp đi qua Mediator để giảm phụ thuộc chéo.",
                 parts(
-                        part("Coordinator", "Mediator"),
-                        part("Participant", "Colleague A"),
-                        part("Participant", "Colleague B"),
-                        part("Participant", "Colleague C")
+                        part("Coordinator", "OrderMediatorHub"),
+                        part("Khách", "CustomerComponent"),
+                        part("Bếp", "KitchenComponent"),
+                        part("Tài xế", "DriverComponent")
                 ),
                 link(1, 0, "notifies"), link(2, 0, "notifies"), link(0, 3, "coordinates"));
 
         putStructure(structures, "Memento", StructureLayout.LOOP,
                 "Originator tạo snapshot Memento; Caretaker chỉ lưu giữ và trả lại snapshot để Originator phục hồi trạng thái trước đó.",
                 parts(
-                        part("State owner", "Originator"),
-                        part("Snapshot", "Memento"),
-                        part("History", "Caretaker"),
-                        part("Recovered data", "Previous State")
+                        part("State owner", "CateringEventOrder"),
+                        part("Snapshot", "OrderMemento"),
+                        part("History", "OrderDraftStore"),
+                        part("Recovered data", "Bản nháp")
                 ),
                 link(0, 1, "snapshots"), link(1, 2, "stored by"), link(2, 3, "retrieves"),
                 link(3, 0, "restores"));
 
         putStructure(structures, "Observer", StructureLayout.HUB,
-                "Observer đăng ký với Subject; khi trạng thái thay đổi, Subject phát thông báo tới toàn bộ subscriber.",
+                "Khi trạng thái đơn thực sự đổi, OrderSubject báo cho khách, tài xế và nhà hàng đang đăng ký.",
                 parts(
-                        part("Publisher", "Subject"),
-                        part("Subscriber", "Observer A"),
-                        part("Subscriber", "Observer B"),
-                        part("Subscriber", "Observer C")
+                        part("Publisher", "OrderSubject"),
+                        part("Khách", "CustomerApp"),
+                        part("Tài xế", "DriverApp"),
+                        part("Nhà hàng", "RestaurantAdminPage")
                 ),
-                link(1, 0, "subscribes"), link(0, 2, "notifies"), link(0, 3, "notifies"));
+                link(0, 1, "notifies"), link(0, 2, "notifies"), link(0, 3, "notifies"));
 
         putStructure(structures, "State", StructureLayout.HUB,
-                "Context ủy quyền hành vi cho State hiện tại; ConcreteState có thể chuyển Context sang trạng thái khác lúc chạy.",
+                "OrderContext chuyển tiếp thao tác cho OrderState hiện tại. Đơn đã giao hoặc đã hủy có trạng thái kết thúc riêng.",
                 parts(
-                        part("State owner", "Context"),
+                        part("State owner", "OrderContext"),
                         part("Consumer", "Client"),
-                        part("Behavior", "State"),
-                        part("Implementation", "ConcreteState")
+                        part("Behavior", "OrderState"),
+                        part("Ví dụ", "ShippingState")
                 ),
-                link(1, 0, "requests"), link(0, 2, "delegates"), link(2, 3, "implemented"));
+                link(1, 0, "requests"), link(0, 2, "delegates"), link(3, 2, "implements"));
 
         putStructure(structures, "Strategy", StructureLayout.BRANCH,
                 "Context giữ Strategy interface và có thể hoán đổi thuật toán cụ thể mà Client lựa chọn trong lúc chạy.",
                 parts(
                         part("Consumer", "Client"),
-                        part("Strategy host", "Context"),
-                        part("Algorithm", "Strategy A"),
-                        part("Algorithm", "Strategy B")
+                        part("Strategy host", "DeliveryFeeCalculator"),
+                        part("Tiết kiệm", "EconomicalShipping"),
+                        part("Hỏa tốc", "ExpressShipping")
                 ),
                 link(0, 1, "configures"), link(1, 2, "selects"), link(1, 3, "switches"));
 
         putStructure(structures, "Template Method", StructureLayout.TREE,
                 "AbstractClass cố định trình tự trong templateMethod(); ConcreteClass chỉ ghi đè các primitive operation được cho phép.",
                 parts(
-                        part("Algorithm base", "AbstractClass"),
-                        part("Skeleton", "templateMethod()"),
-                        part("Hook", "primitiveOperation()"),
-                        part("Specialization", "ConcreteClass")
+                        part("Algorithm base", "OrderProcessTemplate"),
+                        part("Giao tận nơi", "DeliveryOrderProcessor"),
+                        part("Ăn tại chỗ", "InStoreOrderProcessor"),
+                        part("Bước tùy biến", "Đóng gói và giao")
                 ),
-                link(0, 1, "defines"), link(0, 2, "calls"), link(0, 3, "extended"));
+                link(1, 0, "extends"), link(2, 0, "extends"), link(1, 3, "customizes"));
 
         putStructure(structures, "Visitor", StructureLayout.DIAMOND,
                 "accept(visitor) chọn đúng loại OrderElement; visitor.visit(this) thực hiện lần dispatch thứ hai để chạy báo cáo tương ứng.",
@@ -1557,7 +1559,7 @@ public class PrimaryController implements Initializable {
                         part("Orchestrator", "Client"),
                         part("Visited object", "OrderElement"),
                         part("Operation set", "OrderVisitor"),
-                        part("Concrete type", "ConcreteOrder")
+                        part("Ví dụ", "DeliveryOrder")
                 ),
                 link(0, 1, "accept"), link(0, 2, "provides"), link(1, 3, "dispatch 1"),
                 link(3, 2, "dispatch 2"));
@@ -1626,7 +1628,7 @@ public class PrimaryController implements Initializable {
                 "Dùng đối tượng đại diện để kiểm soát quyền truy cập tới đối tượng thật.");
 
         add(patterns, 13, "Chain of Responsibility", PatternFamily.BEHAVIORAL, "Handler Pipeline",
-                "Chuyển yêu cầu qua chuỗi bộ xử lý cho đến khi có thành phần phù hợp tiếp nhận.");
+                "Kiểm tra tài khoản, tồn kho và số dư theo chuỗi. Bước đầu tiên thất bại dừng xử lý.");
         add(patterns, 14, "Command", PatternFamily.BEHAVIORAL, "Encapsulated Action",
                 "Đóng gói một yêu cầu thành đối tượng để hỗ trợ hàng đợi, lịch sử và hoàn tác.");
         add(patterns, 15, "Interpreter", PatternFamily.BEHAVIORAL, "Rule Evaluation",
@@ -1686,10 +1688,10 @@ public class PrimaryController implements Initializable {
     }
 
     private enum ExecutionState {
-        IDLE("IDLE", "READY TO EXECUTE", "status-idle", "ready-idle"),
-        RUNNING("RUNNING", "EXECUTING PATTERN", "status-running", "ready-running"),
-        SUCCESS("SUCCESS", "EXECUTION COMPLETE", "status-success", "ready-success"),
-        ERROR("ERROR", "EXECUTION FAILED", "status-error", "ready-error");
+        IDLE("Sẵn sàng", "Có thể chạy mô phỏng", "status-idle", "ready-idle"),
+        RUNNING("Đang chạy", "Đang mô phỏng", "status-running", "ready-running"),
+        SUCCESS("Hoàn tất", "Mô phỏng hoàn tất", "status-success", "ready-success"),
+        ERROR("Thất bại", "Xem kết quả kiểm tra", "status-error", "ready-error");
 
         private final String chipText;
         private final String readyText;

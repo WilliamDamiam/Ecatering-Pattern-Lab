@@ -9,7 +9,7 @@ public class OrderContext
         this.currentState = new NewState();
     }
 
-    public void setState(OrderState state)
+    void setState(OrderState state)
     {
         this.currentState = state;
     }

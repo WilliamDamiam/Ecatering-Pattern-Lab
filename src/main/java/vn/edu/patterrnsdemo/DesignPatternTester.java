@@ -9,6 +9,7 @@ package vn.edu.patterrnsdemo;
 // Chain of Responsibility
 import vn.edu.patterrnsdemo.behavioral.ChainOfResponsibility.AccountCheck;
 import vn.edu.patterrnsdemo.behavioral.ChainOfResponsibility.BalanceCheck;
+import vn.edu.patterrnsdemo.behavioral.ChainOfResponsibility.OrderValidationRequest;
 import vn.edu.patterrnsdemo.behavioral.ChainOfResponsibility.OrderValidator;
 
 // Command
@@ -32,7 +33,6 @@ import vn.edu.patterrnsdemo.behavioral.Mediator.OrderMediatorHub;
 // Memento
 import vn.edu.patterrnsdemo.behavioral.Memento.CateringEventOrder;
 import vn.edu.patterrnsdemo.behavioral.Memento.OrderDraftStore;
-import vn.edu.patterrnsdemo.behavioral.Memento.OrderMemento;
 
 // Observer
 import vn.edu.patterrnsdemo.behavioral.Observer.CustomerApp;
@@ -60,14 +60,21 @@ import vn.edu.patterrnsdemo.behavioral.visitor.DeliveryOrder;
 import vn.edu.patterrnsdemo.behavioral.visitor.InStoreOrder;
 import vn.edu.patterrnsdemo.behavioral.visitor.OrderElement;
 import vn.edu.patterrnsdemo.behavioral.visitor.OrderReportVisitor;
+import vn.edu.patterrnsdemo.behavioral.visitor.RevenueReportVisitor;
+import vn.edu.patterrnsdemo.behavioral.visitor.TaxAuditVisitor;
 
 
 // ======================== CREATIONAL ========================
 
 // Abstract Factory
+import vn.edu.patterrnsdemo.creational.abstractfactory.AsianDrink;
+import vn.edu.patterrnsdemo.creational.abstractfactory.AsianFood;
 import vn.edu.patterrnsdemo.creational.abstractfactory.AsianMenuFactory;
+import vn.edu.patterrnsdemo.creational.abstractfactory.Drink;
+import vn.edu.patterrnsdemo.creational.abstractfactory.Food;
 import vn.edu.patterrnsdemo.creational.abstractfactory.MenuFactory;
-import vn.edu.patterrnsdemo.creational.abstractfactory.MenuItem;
+import vn.edu.patterrnsdemo.creational.abstractfactory.WesternDrink;
+import vn.edu.patterrnsdemo.creational.abstractfactory.WesternFood;
 import vn.edu.patterrnsdemo.creational.abstractfactory.WesternMenuFactory;
 
 // Builder
@@ -171,8 +178,8 @@ public class DesignPatternTester
                 // 1. Tạo họ sản phẩm Thực đơn Á
                 MenuFactory asianFactory = new AsianMenuFactory();
 
-                MenuItem asianFood = asianFactory.createFood();
-                MenuItem asianDrink = asianFactory.createDrink();
+                Food asianFood = asianFactory.createFood();
+                Drink asianDrink = asianFactory.createDrink();
 
                 sb.append("[1] Thực đơn Á\n");
                 sb.append("    Món ăn: ")
@@ -186,8 +193,8 @@ public class DesignPatternTester
                 // 2. Tạo họ sản phẩm Thực đơn Âu
                 MenuFactory westernFactory = new WesternMenuFactory();
 
-                MenuItem westernFood = westernFactory.createFood();
-                MenuItem westernDrink = westernFactory.createDrink();
+                Food westernFood = westernFactory.createFood();
+                Drink westernDrink = westernFactory.createDrink();
 
                 sb.append("[2] Thực đơn Âu\n");
                 sb.append("    Món ăn: ")
@@ -198,9 +205,11 @@ public class DesignPatternTester
                         .append(westernDrink.getName())
                         .append("\n\n");
 
-                sb.append("==> Đánh giá: Đạt - Abstract Factory tạo ra ")
-                        .append("các sản phẩm thuộc cùng một họ, đảm bảo ")
-                        .append("món ăn và đồ uống luôn đồng bộ theo thực đơn.");
+                boolean pairedFamilies = asianFood instanceof AsianFood && asianDrink instanceof AsianDrink
+                        && westernFood instanceof WesternFood && westernDrink instanceof WesternDrink;
+                sb.append("==> Đánh giá: ").append(pairedFamilies
+                        ? "PASS — Mỗi factory tạo đúng cặp món ăn và đồ uống của mình."
+                        : "FAIL — Có sản phẩm được lấy từ sai họ.");
 
                 break;
             }
@@ -211,30 +220,29 @@ public class DesignPatternTester
 
                 FoodCreator seasonalCreator = new SeasonalFoodCreator();
 
-                vn.edu.patterrnsdemo.creational.factorymethod.MenuItem seasonalFood
-                        = seasonalCreator.factoryMethod();
+                String seasonalEntry = seasonalCreator.createMenuEntry();
 
                 sb.append("[1] Danh mục món theo mùa\n");
                 sb.append("    Creator: SeasonalFoodCreator\n");
-                sb.append("    Món được tạo: ")
-                        .append(seasonalFood.getName())
+                sb.append("    ")
+                        .append(seasonalEntry)
                         .append("\n\n");
 
                 FoodCreator regularCreator = new RegularFoodCreator();
 
-                vn.edu.patterrnsdemo.creational.factorymethod.MenuItem regularFood
-                        = regularCreator.factoryMethod();
+                String regularEntry = regularCreator.createMenuEntry();
 
                 sb.append("[2] Danh mục món thường xuyên\n");
                 sb.append("    Creator: RegularFoodCreator\n");
-                sb.append("    Món được tạo: ")
-                        .append(regularFood.getName())
+                sb.append("    ")
+                        .append(regularEntry)
                         .append("\n\n");
 
-                sb.append("==> Đánh giá: Đạt - Factory Method giao việc ")
-                        .append("khởi tạo sản phẩm cho các Creator con, ")
-                        .append("giúp Client không phụ thuộc trực tiếp ")
-                        .append("vào lớp sản phẩm cụ thể.");
+                boolean correctEntries = seasonalEntry.endsWith("Summer Salad")
+                        && regularEntry.endsWith("Beef Steak");
+                sb.append("==> Đánh giá: ").append(correctEntries
+                        ? "PASS — Cùng một quy trình tạo mục thực đơn gọi nhà tạo món tương ứng."
+                        : "FAIL — Mục thực đơn hiển thị sai món.");
 
                 break;
             }
@@ -243,19 +251,15 @@ public class DesignPatternTester
             {
                 sb.append("=== BUILDER PATTERN ===\n");
 
-                Order order = new Order.OrderBuilder(
-                        "Nguyễn Văn A",
-                        java.util.List.of(
-                                "Pizza",
-                                "Coca",
-                                "Burger"
-                        )
-                )
+                var sourceItems = new java.util.ArrayList<>(java.util.List.of("Pizza", "Coca", "Burger"));
+                Order.OrderBuilder builder = new Order.OrderBuilder("Nguyễn Văn A", sourceItems)
                         .setNote("Ít đá")
                         .setCouponCode("SALE20")
                         .setDeliveryTime("18:00")
-                        .setGpsLocation("10.7769, 106.7009")
-                        .build();
+                        .setGpsLocation("10.7769, 106.7009");
+                sourceItems.clear();
+                Order order = builder.build();
+                Order nextOrder = builder.setNote("Không đá").build();
 
                 sb.append("[1] Khách hàng: ")
                         .append(order.getCustomerName())
@@ -281,10 +285,12 @@ public class DesignPatternTester
                         .append(order.getGpsLocation())
                         .append("\n\n");
 
-                sb.append("==> Đánh giá: Đạt - Builder Pattern cho phép ")
-                        .append("xây dựng đối tượng Order phức tạp theo Fluent API, ")
-                        .append("tránh Telescoping Constructor và tạo ra ")
-                        .append("đối tượng Order bất biến.");
+                boolean independentOrders = order.getItems().size() == 3
+                        && order.getNote().equals("Ít đá")
+                        && nextOrder.getNote().equals("Không đá");
+                sb.append("==> Đánh giá: ").append(independentOrders
+                        ? "PASS — Đơn giữ danh sách món và tùy chọn tại thời điểm tạo."
+                        : "FAIL — Thay đổi đầu vào hoặc builder đã làm đổi đơn.");
 
                 break;
             }
@@ -349,9 +355,11 @@ public class DesignPatternTester
                         .append("\n\n");
 
                 // 6. Chứng minh món con không dùng chung object
-                boolean deepCopy =
-                        familyCombo.getDishes().get(0)
-                                != todayCombo.getDishes().get(0);
+                SpecialCombo nextCombo = (SpecialCombo) manager.createClone("FAMILY_COMBO");
+                boolean deepCopy = familyCombo.getDishes().get(0) != todayCombo.getDishes().get(0)
+                        && familyCombo.getDishes().get(0).getPrice() == 200000
+                        && nextCombo.getDishes().get(0).getPrice() == 200000
+                        && nextCombo.getDishes().size() == 3;
 
                 sb.append("[4] Kiểm tra Deep Copy: ")
                         .append(deepCopy
@@ -359,10 +367,9 @@ public class DesignPatternTester
                                 : "FAIL - Các món con đang dùng chung object")
                         .append("\n\n");
 
-                sb.append("==> Đánh giá: Đạt - Prototype Pattern cho phép ")
-                        .append("nhân bản Combo có sẵn từ bộ nhớ; ")
-                        .append("SpecialCombo thực hiện Deep Copy nên thay đổi ")
-                        .append("các món trong bản Clone không ảnh hưởng bản gốc.");
+                sb.append("==> Đánh giá: ").append(deepCopy
+                        ? "PASS — Chỉnh bản sao không đổi bản gốc hay bản sao tiếp theo."
+                        : "FAIL — Dữ liệu món đã bị chia sẻ giữa các combo.");
 
                 break;
             }
@@ -433,7 +440,24 @@ public class DesignPatternTester
                         .append(combo2.getPrice())
                         .append("đ\n\n");
 
-                sb.append("==> Đánh giá: Đạt - Composite Pattern cho phép ")
+                boolean cycleRejected = false;
+                try
+                {
+                    combo1.add(combo2);
+                }
+                catch (IllegalArgumentException exception)
+                {
+                    cycleRejected = true;
+                    sb.append("[5] Thử đưa combo cha vào combo con · ")
+                            .append(exception.getMessage()).append("\n\n");
+                }
+
+                boolean compositePassed = cycleRejected
+                        && Math.abs(combo1.getPrice() - 63_000) < 0.01
+                        && Math.abs(combo2.getPrice() - 70_200) < 0.01;
+                sb.append("==> Đánh giá: ")
+                        .append(compositePassed ? "Đạt" : "Không đạt")
+                        .append(" - Composite Pattern cho phép ")
                         .append("xử lý món đơn và Combo thông qua cùng MenuComponent; ")
                         .append("ComboItem có thể chứa cả SingleItem và ComboItem, ")
                         .append("đồng thời tính giá đệ quy qua toàn bộ cấu trúc cây.");
@@ -484,7 +508,19 @@ public class DesignPatternTester
                         .append(String.format("%,.0fđ", fullBurger.getPrice()))
                         .append("\n\n");
 
-                sb.append("==> Đánh giá: Đạt - Decorator Pattern cho phép ")
+                sb.append("[4] Món gốc sau khi thêm topping vẫn là ")
+                        .append(burger.getName()).append(" · ")
+                        .append(String.format("%,.0fđ", burger.getPrice())).append("\n\n");
+
+                boolean decoratorPassed = burger.getName().equals("Burger")
+                        && burger.getPrice() == 50_000
+                        && cheeseBurger.getPrice() == 60_000
+                        && fullBurger.getPrice() == 67_000
+                        && fullBurger.getName().contains("Phô mai")
+                        && fullBurger.getName().contains("Trứng ốp la");
+                sb.append("==> Đánh giá: ")
+                        .append(decoratorPassed ? "Đạt" : "Không đạt")
+                        .append(" - Decorator Pattern cho phép ")
                         .append("bổ sung topping động tại Runtime; mỗi Decorator ")
                         .append("gọi hành vi của baseComponent trước rồi mới ")
                         .append("cộng thêm tên và giá của chính nó.");
@@ -513,27 +549,40 @@ public class DesignPatternTester
                 MenuAbstraction meatTV =
                         new MeatMenu(tv);
 
+                String vegetarianMobileContent = vegetarianMobile.display();
+                String vegetarianWebContent = vegetarianWeb.display();
+                String meatMobileContent = meatMobile.display();
+                String meatTvContent = meatTV.display();
+
                 sb.append("[1] Thực đơn Chay trên Mobile:\n");
                 sb.append("    ")
-                        .append(vegetarianMobile.display())
+                        .append(vegetarianMobileContent)
                         .append("\n\n");
 
                 sb.append("[2] Thực đơn Chay trên Website:\n");
                 sb.append("    ")
-                        .append(vegetarianWeb.display())
+                        .append(vegetarianWebContent)
                         .append("\n\n");
 
                 sb.append("[3] Thực đơn Mặn trên Mobile:\n");
                 sb.append("    ")
-                        .append(meatMobile.display())
+                        .append(meatMobileContent)
                         .append("\n\n");
 
                 sb.append("[4] Thực đơn Mặn trên SmartTV:\n");
                 sb.append("    ")
-                        .append(meatTV.display())
+                        .append(meatTvContent)
                         .append("\n\n");
 
-                sb.append("==> Đánh giá: Đạt - Bridge Pattern tách ")
+                boolean bridgePassed = vegetarianMobileContent.contains("Bún nấm")
+                        && vegetarianWebContent.contains("Bún nấm")
+                        && !vegetarianMobileContent.equals(vegetarianWebContent)
+                        && meatMobileContent.contains("Gà nướng")
+                        && meatTvContent.contains("Gà nướng")
+                        && !meatMobileContent.equals(meatTvContent);
+                sb.append("==> Đánh giá: ")
+                        .append(bridgePassed ? "Đạt" : "Không đạt")
+                        .append(" - Bridge Pattern tách ")
                         .append("Danh mục thực đơn khỏi Nền tảng hiển thị, ")
                         .append("cho phép hai nhánh mở rộng độc lập mà không ")
                         .append("làm bùng nổ số lượng lớp.");
@@ -604,12 +653,19 @@ public class DesignPatternTester
                         .append(reused)
                         .append("\n");
 
-                sb.append("[6] Tổng số object Flyweight thực tế đã tạo: ")
+                IngredientTag tracePeanutTag = TagFactory.getTag(
+                        "Có Đậu Phộng", "peanut.png", "Có thể có vết đậu phộng");
+                sb.append("[6] Số nhãn đang dùng chung: ")
                         .append(TagFactory.getTotalTags())
+                        .append("\n");
+                boolean differentWarningPreserved = tracePeanutTag != peanutTag
+                        && tracePeanutTag.getWarningMessage().equals("Có thể có vết đậu phộng");
+                sb.append("[7] Hai tag trùng tên nhưng khác cảnh báo được lưu riêng · ")
+                        .append(differentWarningPreserved ? "Có" : "Không")
                         .append("\n\n");
 
                 sb.append("==> Đánh giá: ")
-                        .append(reused ? "Đạt" : "Không đạt")
+                        .append(reused && differentWarningPreserved ? "Đạt" : "Không đạt")
                         .append(" - Flyweight Pattern tái sử dụng các IngredientTag ")
                         .append("có cùng Intrinsic State; vị trí hiển thị được truyền ")
                         .append("từ bên ngoài dưới dạng Extrinsic State, giúp giảm ")
@@ -636,10 +692,22 @@ public class DesignPatternTester
                         .append(userId)
                         .append("\n\n");
 
-                // Một lời gọi duy nhất che giấu toàn bộ hệ thống con
-                sb.append(orderFacade.quickPlaceOrder(cartId, userId));
+                String completed = orderFacade.quickPlaceOrder(cartId, userId);
+                sb.append(completed);
 
-                sb.append("\n==> Đánh giá: Đạt - Facade Pattern cung cấp ")
+                sb.append("\n[3] Thử đặt giỏ khác khi bếp đã giữ suất cuối:\n");
+                String rejected = orderFacade.quickPlaceOrder("CART-002", userId);
+                sb.append(rejected);
+
+                int stockStep = completed.indexOf("[StockService]");
+                int invoiceStep = completed.indexOf("[InvoiceService]");
+                int smsStep = completed.indexOf("[SmsService]");
+                boolean facadePassed = stockStep >= 0 && stockStep < invoiceStep && invoiceStep < smsStep
+                        && rejected.contains("Không đủ nguyên liệu")
+                        && !rejected.contains("[InvoiceService]") && !rejected.contains("[SmsService]");
+                sb.append("\n==> Đánh giá: ")
+                        .append(facadePassed ? "Đạt" : "Không đạt")
+                        .append(" - Facade Pattern cung cấp ")
                         .append("một giao diện đơn giản quickPlaceOrder(), ")
                         .append("che giấu việc phối hợp giữa StockService, ")
                         .append("InvoiceService và SmsService.");
@@ -664,9 +732,25 @@ public class DesignPatternTester
 
                 sb.append("[2] Thanh toán thông qua MomoPaymentAdapter:\n");
 
-                sb.append(paymentProcessor.executePay(invoiceAmount));
+                String payment = paymentProcessor.executePay(invoiceAmount);
+                sb.append(payment);
 
-                sb.append("\n==> Đánh giá: Đạt - Adapter Pattern chuyển đổi ")
+                boolean overflowRejected = false;
+                try
+                {
+                    paymentProcessor.executePay(Integer.MAX_VALUE + 1d);
+                }
+                catch (IllegalArgumentException exception)
+                {
+                    overflowRejected = true;
+                    sb.append("[3] Thử số tiền vượt phạm vi · ")
+                            .append(exception.getMessage()).append("\n");
+                }
+
+                sb.append("\n==> Đánh giá: ")
+                        .append(payment.contains("[MoMo SDK]") && payment.contains("155001đ") && overflowRejected
+                                ? "Đạt" : "Không đạt")
+                        .append(" - Adapter Pattern chuyển đổi ")
                         .append("giao diện executePay(double) của E-Catering ")
                         .append("sang makeDeposit(int) của MoMo SDK, giúp hai ")
                         .append("hệ thống không tương thích có thể làm việc với nhau.");
@@ -679,703 +763,373 @@ public class DesignPatternTester
                 sb.append("=== PROXY PATTERN ===\n");
 
                 int storeId = 101;
+                int otherStoreId = 102;
 
-                // 1. STAFF - không có quyền
                 sb.append("[1] Tài khoản STAFF:\n");
-
-                ReportService staffProxy =
-                        new AccessControlProxy("STAFF");
-
+                ReportService staffProxy = new AccessControlProxy("STAFF");
+                boolean staffDenied = false;
                 try
                 {
                     sb.append(staffProxy.viewRevenueReport(storeId));
                 }
                 catch (SecurityException e)
                 {
+                    staffDenied = true;
                     sb.append("    -> TỪ CHỐI: ")
                             .append(e.getMessage())
                             .append("\n");
                 }
 
-                sb.append("\n");
+                sb.append("\n[2] Tài khoản ADMIN xem báo cáo cửa hàng 102:\n");
+                ReportService adminProxy = new AccessControlProxy("ADMIN");
+                String adminReport = adminProxy.viewRevenueReport(otherStoreId);
+                sb.append(adminReport);
 
-                // 2. ADMIN - có quyền
-                sb.append("[2] Tài khoản ADMIN:\n");
+                sb.append("\n[3] Chủ cửa hàng 101 xem báo cáo cửa hàng mình:\n");
+                ReportService ownerProxy = new AccessControlProxy("STORE_OWNER", storeId);
+                String ownerReport = ownerProxy.viewRevenueReport(storeId);
+                sb.append(ownerReport);
 
-                ReportService adminProxy =
-                        new AccessControlProxy("ADMIN");
-
+                sb.append("\n[4] Chủ cửa hàng 101 thử xem cửa hàng 102:\n");
+                boolean otherStoreDenied = false;
                 try
                 {
-                    sb.append(adminProxy.viewRevenueReport(storeId));
+                    sb.append(ownerProxy.viewRevenueReport(otherStoreId));
                 }
                 catch (SecurityException e)
                 {
+                    otherStoreDenied = true;
                     sb.append("    -> TỪ CHỐI: ")
                             .append(e.getMessage())
                             .append("\n");
                 }
 
-                sb.append("\n");
-
-                // 3. STORE_OWNER - cũng có quyền
-                sb.append("[3] Tài khoản STORE_OWNER:\n");
-
-                ReportService ownerProxy =
-                        new AccessControlProxy("STORE_OWNER");
-
-                try
-                {
-                    sb.append(ownerProxy.viewRevenueReport(storeId));
-                }
-                catch (SecurityException e)
-                {
-                    sb.append("    -> TỪ CHỐI: ")
-                            .append(e.getMessage())
-                            .append("\n");
-                }
-
-                sb.append("\n==> Đánh giá: Đạt - Protection Proxy kiểm tra ")
+                boolean proxyPassed = staffDenied && otherStoreDenied
+                        && adminReport.contains("[RealReportService]")
+                        && ownerReport.contains("[RealReportService]")
+                        && !adminReport.equals(ownerReport);
+                sb.append("\n==> Đánh giá: ")
+                        .append(proxyPassed ? "Đạt" : "Không đạt")
+                        .append(" - Protection Proxy kiểm tra ")
                         .append("quyền truy cập trước khi chuyển tiếp yêu cầu ")
-                        .append("đến RealReportService. Chỉ ADMIN và STORE_OWNER ")
-                        .append("được phép xem dữ liệu doanh thu.");
+                        .append("đến RealReportService. ADMIN xem được các cửa hàng, ")
+                        .append("STORE_OWNER chỉ xem được dữ liệu của cửa hàng mình.");
 
                 break;
             }
 
             case "Template Method":
             {
-                sb.append("=== TEMPLATE METHOD PATTERN ===\n");
+                OrderProcessTemplate inStore = new InStoreOrderProcessor();
+                OrderProcessTemplate delivery = new DeliveryOrderProcessor();
+                String dineInFlow = inStore.processOrder();
+                String deliveryFlow = delivery.processOrder();
+                String pendingFlow = delivery.processOrder(false);
 
-                // Kịch bản 1: Ăn tại nhà hàng
-                sb.append("[1] ĐƠN ĂN TẠI CHỖ:\n");
+                sb.append("[1] Đơn ăn tại chỗ:\n").append(dineInFlow).append('\n');
+                sb.append("[2] Đơn giao tận nơi:\n").append(deliveryFlow).append('\n');
+                sb.append("[3] Đơn chờ thanh toán:\n").append(pendingFlow);
 
-                OrderProcessTemplate inStore =
-                        new InStoreOrderProcessor();
-
-                sb.append(inStore.processOrder())
-                        .append("\n");
-
-                // Kịch bản 2: Giao tận nhà
-                sb.append("[2] ĐƠN GIAO TẬN NHÀ:\n");
-
-                OrderProcessTemplate delivery =
-                        new DeliveryOrderProcessor();
-
-                sb.append(delivery.processOrder())
-                        .append("\n");
-
-                sb.append("==> Đánh giá: Đạt - Template Method cố định ")
-                        .append("quy trình 5 bước Tiếp nhận -> Kiểm tra thanh toán ")
-                        .append("-> Chế biến -> Giao hàng -> Đóng đơn. ")
-                        .append("Các lớp con chỉ thay đổi logic cook() và deliver().");
-
+                boolean passed = dineInFlow.contains("mang món ăn đến bàn")
+                        && deliveryFlow.contains("giao đến địa chỉ")
+                        && dineInFlow.contains("[Bước 5]") && deliveryFlow.contains("[Bước 5]")
+                        && pendingFlow.contains("Tạm dừng xử lý đơn") && !pendingFlow.contains("[Bước 3");
+                sb.append("\n==> Đánh giá: ").append(passed
+                        ? "PASS — Hai loại đơn dùng chung quy trình; đơn chưa thanh toán dừng trước khi chế biến."
+                        : "FAIL — Trình tự hoặc điểm dừng thanh toán sai.");
                 break;
             }
 
             case "State":
             {
-                sb.append("=== STATE PATTERN ===\n");
+                OrderContext order = new OrderContext();
+                sb.append("[1] Trạng thái ban đầu: ").append(order.getCurrentState().getStateName()).append('\n');
+                sb.append(order.triggerNext());
+                boolean cooking = "ĐANG NẤU".equals(order.getCurrentState().getStateName());
+                sb.append(order.triggerCancel());
+                boolean stillCooking = "ĐANG NẤU".equals(order.getCurrentState().getStateName());
+                sb.append(order.triggerNext());
+                boolean shipping = "ĐANG GIAO".equals(order.getCurrentState().getStateName());
+                sb.append(order.triggerCancel());
+                boolean stillShipping = "ĐANG GIAO".equals(order.getCurrentState().getStateName());
+                sb.append(order.triggerNext()).append(order.triggerNext());
+                boolean delivered = "ĐÃ GIAO".equals(order.getCurrentState().getStateName());
 
-                // Kịch bản 1: Chuyển trạng thái bình thường
-                sb.append("[1] VÒNG ĐỜI ĐƠN HÀNG:\n");
+                OrderContext cancelledOrder = new OrderContext();
+                sb.append("\n[2] Hủy một đơn mới:\n").append(cancelledOrder.triggerCancel());
+                sb.append(cancelledOrder.triggerNext());
+                boolean cancelled = "ĐÃ HỦY".equals(cancelledOrder.getCurrentState().getStateName());
 
-                OrderContext order1 = new OrderContext();
-
-                sb.append("    Trạng thái ban đầu: ")
-                        .append(order1.getCurrentState().getStateName())
-                        .append("\n");
-
-                // New -> Cooking
-                sb.append(order1.triggerNext());
-
-                sb.append("    Trạng thái hiện tại: ")
-                        .append(order1.getCurrentState().getStateName())
-                        .append("\n");
-
-                // Cooking -> Shipping
-                sb.append(order1.triggerNext());
-
-                sb.append("    Trạng thái hiện tại: ")
-                        .append(order1.getCurrentState().getStateName())
-                        .append("\n");
-
-                // Shipping -> giao thành công
-                sb.append(order1.triggerNext())
-                        .append("\n");
-
-                // Kịch bản 2: Hủy khi mới tạo
-                sb.append("[2] HỦY ĐƠN KHI ĐANG Ở NEW STATE:\n");
-
-                OrderContext order2 = new OrderContext();
-
-                sb.append(order2.triggerCancel())
-                        .append("\n");
-
-                // Kịch bản 3: Hủy khi đang nấu
-                sb.append("[3] HỦY ĐƠN KHI ĐANG NẤU:\n");
-
-                OrderContext order3 = new OrderContext();
-
-                order3.triggerNext(); // New -> Cooking
-
-                sb.append(order3.triggerCancel())
-                        .append("\n");
-
-                // Kịch bản 4: Hủy khi đang giao
-                sb.append("[4] HỦY ĐƠN KHI ĐANG GIAO:\n");
-
-                OrderContext order4 = new OrderContext();
-
-                order4.triggerNext(); // New -> Cooking
-                order4.triggerNext(); // Cooking -> Shipping
-
-                sb.append(order4.triggerCancel())
-                        .append("\n");
-
-                sb.append("==> Đánh giá: Đạt - State Pattern đóng gói ")
-                        .append("hành vi của từng trạng thái vào các lớp riêng biệt. ")
-                        .append("OrderContext không cần sử dụng if-else để kiểm tra trạng thái.");
-
+                sb.append("\n==> Đánh giá: ").append(cooking && stillCooking && shipping && stillShipping
+                        && delivered && cancelled
+                        ? "PASS — Trạng thái quyết định hành vi; giao xong và hủy đơn đều là trạng thái kết thúc."
+                        : "FAIL — Đơn đã chuyển sai trạng thái.");
                 break;
             }
 
             case "Strategy":
             {
                 double distance = 12.5;
-
                 DeliveryFeeCalculator calculator = new DeliveryFeeCalculator();
+                sb.append("So sánh ba chiến lược trên cùng quãng đường 12,5 km:\n\n");
 
-                sb.append("=== STRATEGY PATTERN ===\n");
-                sb.append("Quãng đường giao hàng: ")
-                        .append(distance)
-                        .append(" km\n\n");
-
-                // Khách hàng chọn giao hàng tiết kiệm
                 calculator.setStrategy(new EconomicalShipping());
+                double economicalFee = calculator.calculate(distance);
+                sb.append("[1] ").append(calculator.getCurrentStrategyName()).append(": ")
+                        .append(String.format("%,.0f VND%n", economicalFee));
 
-                sb.append("[1] ")
-                        .append(calculator.getCurrentStrategyName())
-                        .append("\n");
-
-                sb.append("    Phí vận chuyển: ")
-                        .append(String.format("%,.0fđ", calculator.calculate(distance)))
-                        .append("\n\n");
-
-                // Khách hàng đổi sang giao hàng siêu tốc ngay trong runtime
                 calculator.setStrategy(new ExpressShipping());
+                double expressFee = calculator.calculate(distance);
+                sb.append("[2] ").append(calculator.getCurrentStrategyName()).append(": ")
+                        .append(String.format("%,.0f VND%n", expressFee));
 
-                sb.append("[2] Đổi chiến lược tại Runtime -> ")
-                        .append(calculator.getCurrentStrategyName())
-                        .append("\n");
-
-                sb.append("    Phí vận chuyển: ")
-                        .append(String.format("%,.0fđ", calculator.calculate(distance)))
-                        .append("\n\n");
-
-                // Khách hàng tiếp tục đổi sang giao hàng giờ thấp điểm
                 calculator.setStrategy(new OffPeakShipping());
+                double offPeakFee = calculator.calculate(distance);
+                sb.append("[3] ").append(calculator.getCurrentStrategyName()).append(": ")
+                        .append(String.format("%,.0f VND%n", offPeakFee));
 
-                sb.append("[3] Đổi chiến lược tại Runtime -> ")
-                        .append(calculator.getCurrentStrategyName())
-                        .append("\n");
-
-                sb.append("    Phí vận chuyển: ")
-                        .append(String.format("%,.0fđ", calculator.calculate(distance)))
-                        .append("\n\n");
-
-                sb.append("==> Đánh giá: Đạt - Strategy Pattern cho phép ")
-                        .append("thay đổi thuật toán tính phí giao hàng linh hoạt ")
-                        .append("tại Runtime thông qua setStrategy().");
-
+                sb.append("\n==> Đánh giá: ").append(economicalFee == 44_500 && expressFee == 77_500
+                        && offPeakFee == 36_250
+                        ? "PASS — Một bộ tính phí sử dụng được cả ba thuật toán lúc chạy."
+                        : "FAIL — Có chiến lược tính phí sai.");
                 break;
             }
 
+
             case "Command":
             {
-                sb.append("=== COMMAND PATTERN ===\n");
-
-                // Receiver thực hiện công việc thật
                 Chef chef = new Chef();
+                WaiterInvoker queue = new WaiterInvoker();
+                queue.addCommand(new CookDishCommand("Bít tết bò", 2, chef));
+                queue.addCommand(new CookDishCommand("Pizza Hải Sản", 1, chef));
+                queue.addCommand(new CookDishCommand("Mì Ý Sốt Bò Bằm", 3, chef));
 
-                // Invoker quản lý hàng đợi Command
-                WaiterInvoker kitchenQueue = new WaiterInvoker();
+                int queued = queue.getQueueSize();
+                sb.append("[1] Lệnh đang chờ: ").append(queued).append("\n\n");
+                String execution = queue.processCommands();
+                sb.append(execution);
+                sb.append("\n[2] Lệnh còn lại: ").append(queue.getQueueSize()).append('\n');
 
-                // Client tạo các Command.
-                // Client chỉ mô tả món cần nấu, không trực tiếp gọi logic nấu ăn.
-                KitchenCommand command1 =
-                        new CookDishCommand(
-                                "Bít tết bò",
-                                2,
-                                chef
-                        );
-
-                KitchenCommand command2 =
-                        new CookDishCommand(
-                                "Pizza Hải Sản",
-                                1,
-                                chef
-                        );
-
-                KitchenCommand command3 =
-                        new CookDishCommand(
-                                "Mì Ý Sốt Bò Bằm",
-                                3,
-                                chef
-                        );
-
-                // Đưa các Command vào Queue
-                kitchenQueue.addCommand(command1);
-                kitchenQueue.addCommand(command2);
-                kitchenQueue.addCommand(command3);
-
-                sb.append("[1] Đã đưa các yêu cầu nấu ăn vào hàng đợi.\n");
-
-                sb.append("    Số Command đang chờ: ")
-                        .append(kitchenQueue.getQueueSize())
-                        .append("\n\n");
-
-                // Invoker thực thi lần lượt các Command
-                sb.append("[2] Nhà bếp xử lý Queue:\n");
-
-                sb.append(kitchenQueue.processCommands());
-
-                sb.append("\n[3] Số Command còn lại: ")
-                        .append(kitchenQueue.getQueueSize())
-                        .append("\n\n");
-
-                sb.append("==> Đánh giá: Đạt - Command Pattern đóng gói ")
-                        .append("mỗi yêu cầu nấu ăn thành một đối tượng KitchenCommand; ")
-                        .append("các lệnh được đưa vào Queue và thực thi tuần tự, ")
-                        .append("giúp tách biệt bên gửi yêu cầu khỏi Chef thực hiện.");
-
+                int first = execution.indexOf("2 phần Bít tết bò");
+                int second = execution.indexOf("1 phần Pizza Hải Sản");
+                int third = execution.indexOf("3 phần Mì Ý Sốt Bò Bằm");
+                boolean passed = queued == 3 && first >= 0 && first < second && second < third
+                        && queue.getQueueSize() == 0;
+                sb.append("\n==> Đánh giá: ").append(passed
+                        ? "PASS — Invoker thực thi theo thứ tự hàng đợi; Chef chế biến đúng món và số phần."
+                        : "FAIL — Thứ tự hoặc nội dung lệnh thực thi sai.");
                 break;
             }
 
             case "Observer":
             {
-                sb.append("=== OBSERVER PATTERN ===\n");
+                OrderSubject subject = new OrderSubject("ORD-999");
+                OrderObserver customer = new CustomerApp("Trần Văn B");
+                OrderObserver driver = new DriverApp("Nguyễn Văn A");
+                OrderObserver admin = new RestaurantAdminPage();
+                subject.attach(customer);
+                subject.attach(driver);
+                subject.attach(admin);
 
-                OrderSubject orderSubject = new OrderSubject("ORD-999");
+                String shipping = subject.setOrderStatus("Đang giao");
+                subject.detach(driver);
+                String delivered = subject.setOrderStatus("Đã giao");
+                String duplicate = subject.setOrderStatus("Đã giao");
 
-                // Tạo 3 Observer
-                OrderObserver customerApp =
-                        new CustomerApp("Trần Văn B");
+                sb.append("[1] Đơn bắt đầu giao:\n").append(shipping);
+                sb.append("\n[2] Tài xế hủy đăng ký, đơn chuyển sang đã giao:\n").append(delivered);
+                sb.append("\n[3] Lặp lại trạng thái đã giao:\n").append(duplicate);
 
-                OrderObserver driverApp =
-                        new DriverApp("Nguyễn Văn A");
-
-                OrderObserver adminPage =
-                        new RestaurantAdminPage();
-
-                // Đăng ký nhận thông báo
-                orderSubject.attach(customerApp);
-                orderSubject.attach(driverApp);
-                orderSubject.attach(adminPage);
-
-                sb.append("[1] Đã đăng ký 3 Observer:\n");
-                sb.append("    - ")
-                        .append(customerApp.getObserverName())
-                        .append("\n");
-
-                sb.append("    - ")
-                        .append(driverApp.getObserverName())
-                        .append("\n");
-
-                sb.append("    - ")
-                        .append(adminPage.getObserverName())
-                        .append("\n\n");
-
-                // Shipper xác nhận đã lấy hàng
-                sb.append("[2] Tài xế xác nhận: Đã lấy hàng\n");
-
-                // Trạng thái đơn hàng chuyển sang Đang giao
-                orderSubject.setOrderStatus("Đang giao");
-
-                // Subject tự động thông báo cho tất cả Observer
-                sb.append(orderSubject.notifyObservers());
-
-                sb.append("\n==> Đánh giá: Đạt - Observer Pattern cho phép ")
-                        .append("Subject tự động thông báo cho nhiều Observer ")
-                        .append("khi trạng thái đơn hàng thay đổi.");
-
+                boolean passed = shipping.contains("Thông báo đến 3 Observer") && shipping.contains("Nguyễn Văn A")
+                        && delivered.contains("Thông báo đến 2 Observer") && !delivered.contains("Nguyễn Văn A")
+                        && !duplicate.contains("Thông báo đến");
+                sb.append("\n==> Đánh giá: ").append(passed
+                        ? "PASS — Khi đổi trạng thái, Subject tự báo cho những Observer còn đăng ký."
+                        : "FAIL — Danh sách người nhận hoặc thời điểm thông báo sai.");
                 break;
             }
 
             case "Mediator":
             {
-                sb.append("=== MEDIATOR PATTERN ===\n");
-
-                // 1. Tạo tổng đài trung gian
-                OrderMediatorHub mediator =
-                        new OrderMediatorHub();
-
-                // 2. Tạo các Component
-                KitchenComponent kitchen =
-                        new KitchenComponent(mediator);
-
-                DriverComponent driver =
-                        new DriverComponent(mediator);
-
-                CustomerComponent customer =
-                        new CustomerComponent(mediator);
-
-                // 3. Đăng ký các Component với Mediator
+                OrderMediatorHub mediator = new OrderMediatorHub();
+                KitchenComponent kitchen = new KitchenComponent(mediator);
+                DriverComponent driver = new DriverComponent(mediator);
+                CustomerComponent customer = new CustomerComponent(mediator);
                 mediator.setKitchen(kitchen);
                 mediator.setDriver(driver);
                 mediator.setCustomer(customer);
 
-                // Kịch bản 1:
-                // Nhà bếp nấu xong -> Mediator thông báo tài xế
-                sb.append("[1] Nhà bếp hoàn thành món:\n");
+                String dishChange = customer.requestChangeDish();
+                String ready = kitchen.finishCooking();
+                String arrived = driver.reportArrived();
+                sb.append("[1] Khách yêu cầu đổi món:\n").append(dishChange);
+                sb.append("\n[2] Nhà bếp nấu xong:\n").append(ready);
+                sb.append("\n[3] Tài xế đến điểm giao:\n").append(arrived);
 
-                sb.append(kitchen.finishCooking())
-                        .append("\n");
-
-                // Kịch bản 2:
-                // Tài xế tới nơi -> Mediator thông báo khách
-                sb.append("[2] Tài xế đã tới điểm giao:\n");
-
-                sb.append(driver.reportArrived())
-                        .append("\n");
-
-                // Kịch bản 3:
-                // Khách yêu cầu đổi món -> Mediator thông báo nhà bếp
-                sb.append("[3] Khách hàng yêu cầu đổi món:\n");
-
-                sb.append(customer.requestChangeDish())
-                        .append("\n");
-
-                sb.append("==> Đánh giá: Đạt - Mediator Pattern tập trung ")
-                        .append("toàn bộ giao tiếp vào OrderMediatorHub; ")
-                        .append("Kitchen, Driver và Customer không gọi trực tiếp ")
-                        .append("lẫn nhau mà chỉ gửi tín hiệu thông qua Mediator.");
-
+                boolean passed = dishChange.contains("[Nhà bếp] Nhận")
+                        && ready.contains("[Tài xế] Nhận") && arrived.contains("[Khách hàng] Nhận");
+                sb.append("\n==> Đánh giá: ").append(passed
+                        ? "PASS — Mediator chuyển từng sự kiện đến đúng bên."
+                        : "FAIL — Có sự kiện được chuyển sai bên nhận.");
                 break;
             }
 
+
             case "Chain of Responsibility":
             {
-                sb.append("=== CHAIN OF RESPONSIBILITY PATTERN ===\n");
-
-                // 1. Tạo các mắt xích
                 OrderValidator accountCheck = new AccountCheck();
                 OrderValidator stockCheck = new StockCheck();
                 OrderValidator balanceCheck = new BalanceCheck();
-
-                // 2. Nối chuỗi:
-                // Account -> Stock -> Balance
                 accountCheck.setNext(stockCheck);
                 stockCheck.setNext(balanceCheck);
+                sb.append("Tài khoản → Tồn kho → Số dư ví\n\n");
 
-                sb.append("[1] Chuỗi kiểm duyệt:\n");
-                sb.append("    AccountCheck -> StockCheck -> BalanceCheck\n\n");
+                OrderValidationRequest[] requests = {
+                    new OrderValidationRequest("NguyenVanA", true, 3, 3, 150_000, 150_000),
+                    new OrderValidationRequest("NguyenVanA", true, 3, 5, 150_000, 100_000),
+                    new OrderValidationRequest("NguyenVanA", true, 3, 2, 150_000, 500_000),
+                    new OrderValidationRequest("NguyenVanA", false, 3, 5, 150_000, 500_000)
+                };
+                String[] names = {"Đơn hợp lệ", "Ví thiếu tiền", "Kho thiếu phần", "Tài khoản bị khóa"};
+                int[] checksExpected = {3, 3, 2, 1};
+                boolean passed = true;
+                for (int i = 0; i < requests.length; i++)
+                {
+                    StringBuilder log = new StringBuilder();
+                    boolean accepted = accountCheck.validate(requests[i], log);
+                    long checksReached = log.toString().lines().filter(line -> line.startsWith("[Mắt xích")).count();
+                    passed &= accepted == (i == 0) && checksReached == checksExpected[i];
+                    sb.append('[').append(i + 1).append("] ").append(names[i]).append(":\n")
+                            .append(log).append(accepted ? "   Đã duyệt.\n\n" : "   Đã từ chối.\n\n");
+                }
 
-                // Kịch bản A: hợp lệ
-                sb.append("[2] Kịch bản A - Đơn hàng 150.000đ:\n");
-
-                StringBuilder logA = new StringBuilder();
-
-                boolean resultA =
-                        accountCheck.validate(
-                                "NguyenVanA",
-                                150000,
-                                logA
-                        );
-
-                sb.append(logA);
-
-                sb.append("    Kết quả: ")
-                        .append(resultA
-                                ? "HỢP LỆ - THÔNG QUA"
-                                : "BỊ TỪ CHỐI")
-                        .append("\n\n");
-
-                // Kịch bản B: lỗi số dư
-                sb.append("[3] Kịch bản B - Đơn hàng 550.000đ:\n");
-
-                StringBuilder logB = new StringBuilder();
-
-                boolean resultB =
-                        accountCheck.validate(
-                                "NguyenVanA",
-                                550000,
-                                logB
-                        );
-
-                sb.append(logB);
-
-                sb.append("    Kết quả: ")
-                        .append(resultB
-                                ? "HỢP LỆ - THÔNG QUA"
-                                : "BỊ TỪ CHỐI")
-                        .append("\n\n");
-
-                // Kịch bản C: lỗi kho
-                sb.append("[4] Kịch bản C - Đơn hàng 750.000đ:\n");
-
-                StringBuilder logC = new StringBuilder();
-
-                boolean resultC =
-                        accountCheck.validate(
-                                "NguyenVanA",
-                                750000,
-                                logC
-                        );
-
-                sb.append(logC);
-
-                sb.append("    Kết quả: ")
-                        .append(resultC
-                                ? "HỢP LỆ - THÔNG QUA"
-                                : "BỊ TỪ CHỐI")
-                        .append("\n\n");
-
-                sb.append("==> Đánh giá: Đạt - Chain of Responsibility ")
-                        .append("cho phép đơn hàng đi tuần tự qua các mắt xích ")
-                        .append("AccountCheck -> StockCheck -> BalanceCheck; ")
-                        .append("khi một bước thất bại, chuỗi lập tức dừng.");
-
+                sb.append("==> Đánh giá: ").append(passed
+                        ? "PASS — Mỗi mắt xích kiểm tra dữ liệu riêng và dừng chuỗi ngay khi phát hiện lỗi."
+                        : "FAIL — Kết quả duyệt hoặc vị trí dừng chuỗi sai.");
                 break;
             }
 
             case "Memento":
             {
-                sb.append("=== MEMENTO PATTERN ===\n");
+                CateringEventOrder order = new CateringEventOrder();
+                OrderDraftStore store = new OrderDraftStore();
+                order.addItem("Bít tết bò Mỹ", 1_200_000);
+                order.addItem("Rượu vang đỏ", 800_000);
+                String original = order.getCurrentItemsString();
+                store.saveDraft(order.saveToMemento());
+                sb.append("[1] Lưu bản nháp ban đầu:\n").append(original);
 
-                // Originator
-                CateringEventOrder order =
-                        new CateringEventOrder();
+                order.addItem("Tôm hùm Alaska nướng phô mai", 2_500_000);
+                String edited = order.getCurrentItemsString();
+                sb.append("\n[2] Thêm món:\n").append(edited);
 
-                // Caretaker
-                OrderDraftStore draftStore =
-                        new OrderDraftStore();
+                sb.append("\n[3] Hoàn tác:\n").append(order.restoreFromMemento(store.undo(order.saveToMemento())));
+                String undone = order.getCurrentItemsString();
+                sb.append(undone);
 
-                // =====================================================
-                // PHIÊN BẢN NGÀY HÔM QUA
-                // =====================================================
+                sb.append("\n[4] Làm lại:\n").append(order.restoreFromMemento(store.redo(order.saveToMemento())));
+                String redone = order.getCurrentItemsString();
+                sb.append(redone);
 
-                sb.append("[1] Đơn tiệc - Phiên bản ngày hôm qua:\n");
+                order.restoreFromMemento(store.undo(order.saveToMemento()));
+                store.saveDraft(order.saveToMemento());
+                order.addItem("Súp bào ngư", 1_500_000);
+                boolean redoCleared = store.redo(order.saveToMemento()) == null;
+                sb.append("\n[5] Sửa theo nhánh mới:\n").append(order.getCurrentItemsString());
 
-                order.addItem(
-                        "Bít tết bò Mỹ",
-                        1200000
-                );
-
-                order.addItem(
-                        "Rượu vang đỏ",
-                        800000
-                );
-
-                sb.append(order.getCurrentItemsString())
-                        .append("\n");
-
-                // Lưu Snapshot
-                OrderMemento yesterdaySnapshot =
-                        order.saveToMemento();
-
-                draftStore.saveDraft(
-                        yesterdaySnapshot
-                );
-
-                sb.append("   -> [Caretaker] Đã lưu bản nháp.\n");
-                sb.append("   -> Timestamp: ")
-                        .append(yesterdaySnapshot.getTimestamp())
-                        .append("\n\n");
-
-                // =====================================================
-                // PHIÊN BẢN HÔM NAY
-                // =====================================================
-
-                sb.append("[2] Khách chỉnh sửa đơn hôm nay:\n");
-
-                order.addItem(
-                        "Tôm hùm Alaska nướng phô mai",
-                        2500000
-                );
-
-                order.addItem(
-                        "Súp bào ngư",
-                        1500000
-                );
-
-                sb.append(order.getCurrentItemsString())
-                        .append("\n");
-
-                // =====================================================
-                // UNDO
-                // =====================================================
-
-                sb.append("[3] Khách chọn UNDO:\n");
-
-                // Snapshot trạng thái hiện tại dùng cho Redo
-                OrderMemento currentSnapshot =
-                        order.saveToMemento();
-
-                OrderMemento undoSnapshot =
-                        draftStore.undo(currentSnapshot);
-
-                sb.append(
-                        order.restoreFromMemento(undoSnapshot)
-                );
-
-                sb.append("   Trạng thái sau Undo:\n");
-
-                sb.append(order.getCurrentItemsString())
-                        .append("\n");
-
-                // =====================================================
-                // REDO
-                // =====================================================
-
-                sb.append("[4] Khách chọn REDO:\n");
-
-                OrderMemento stateBeforeRedo =
-                        order.saveToMemento();
-
-                OrderMemento redoSnapshot =
-                        draftStore.redo(stateBeforeRedo);
-
-                sb.append(
-                        order.restoreFromMemento(redoSnapshot)
-                );
-
-                sb.append("   Trạng thái sau Redo:\n");
-
-                sb.append(order.getCurrentItemsString())
-                        .append("\n");
-
-                sb.append("==> Đánh giá: Đạt - Memento Pattern lưu ")
-                        .append("Snapshot bất biến của Catering Event Order; ")
-                        .append("Caretaker chỉ quản lý các Memento bằng Stack ")
-                        .append("và hỗ trợ Undo/Redo mà không cần biết ")
-                        .append("chi tiết trạng thái bên trong.");
-
+                sb.append("\n==> Đánh giá: ").append(original.equals(undone) && edited.equals(redone) && redoCleared
+                        ? "PASS — Undo/Redo khôi phục đúng bản chụp; chỉnh sửa mới xóa lịch sử làm lại cũ."
+                        : "FAIL — Lịch sử hoặc dữ liệu bản chụp bị thay đổi sai.");
                 break;
             }
 
             case "Iterator":
             {
-                sb.append("=== ITERATOR PATTERN ===\n");
-
-                // 1. Tạo tập hợp thực đơn
                 MenuCollection menu = new MenuCollection();
+                menu.addDish("Bít tết bò", 250_000);
+                menu.addDish("Mì Ý", 150_000);
+                menu.addDish("Pizza Hải Sản", 180_000);
+                menu.addDish("Nước Ép Chanh Dây", 45_000);
 
-                menu.addDish(
-                        "Salad Ức Gà Sốt Mè Rang",
-                        85000
-                );
-
-                menu.addDish(
-                        "Bít Tết Bò Úc Sốt Tiêu Xanh",
-                        250000
-                );
-
-                menu.addDish(
-                        "Pizza Hải Sản Viền Phô Mai",
-                        180000
-                );
-
-                menu.addDish(
-                        "Nước Ép Chanh Dây",
-                        45000
-                );
-
-                sb.append("[1] Đã thêm 4 món vào MenuCollection.\n\n");
-
-                // 2. Client lấy Iterator
-                MenuIterator iterator =
-                        menu.createIterator();
-
-                sb.append("[2] Duyệt thực đơn bằng MenuIterator:\n");
-
-                int index = 1;
-
+                MenuIterator iterator = menu.createIterator();
+                MenuIterator secondCursor = menu.createIterator();
+                menu.addDish("Chè hạt sen", 40_000);
+                sb.append("[1] Iterator được tạo trước khi thêm món mới:\n");
+                int seen = 0;
                 while (iterator.hasNext())
                 {
-                    vn.edu.patterrnsdemo.behavioral.Iterator.MenuItem item
-                            = iterator.next();
-
-                    sb.append("    ")
-                            .append(index)
-                            .append(". ")
-                            .append(item.getName())
-                            .append(" - ")
-                            .append(String.format("%,.0fđ", item.getPrice()))
-                            .append("\n");
-
-                    index++;
+                    sb.append("   ").append(++seen).append(". ").append(iterator.next()).append('\n');
                 }
 
-                sb.append("\n==> Đánh giá: Đạt - Iterator Pattern cho phép ")
-                        .append("Client duyệt các MenuItem thông qua hasNext() và next() ")
-                        .append("mà không cần biết MenuCollection đang sử dụng ")
-                        .append("ArrayList, LinkedList hay cấu trúc lưu trữ nào khác.");
-
+                MenuIterator refreshed = menu.createIterator();
+                int refreshedCount = 0;
+                while (refreshed.hasNext())
+                {
+                    refreshed.next();
+                    refreshedCount++;
+                }
+                String firstOfSecond = secondCursor.next().getName();
+                sb.append("\n[2] Món đầu của iterator thứ hai: ").append(firstOfSecond).append('\n');
+                sb.append("[3] Iterator mới thấy ").append(refreshedCount).append(" món.\n");
+                sb.append("\n==> Đánh giá: ").append(seen == 4 && refreshedCount == 5
+                        && "Bít tết bò".equals(firstOfSecond)
+                        ? "PASS — Mỗi iterator có con trỏ riêng và duyệt bản chụp lúc được tạo."
+                        : "FAIL — Các iterator chia sẻ vị trí hoặc duyệt sai tập món.");
                 break;
             }
 
+
             case "Interpreter":
             {
-                String rule = "ORDER_TOTAL > 500000 "
-                        + "AND CUSTOMER_TYPE == VIP";
+                String rule = "NOT (CUSTOMER_TYPE == REGULAR) "
+                        + "AND (ORDER_TOTAL >= 500000 OR ITEM_COUNT >= 10)";
+                PromotionRuleInterpreter interpreter = new PromotionRuleInterpreter();
+                Expression expression = interpreter.parse(rule);
+                var vip = new vn.edu.patterrnsdemo.behavioral.interpreter.OrderContext(750_000, "VIP MEMBER", 8);
+                var regular = new vn.edu.patterrnsdemo.behavioral.interpreter.OrderContext(750_000, "REGULAR", 12);
+                var largeOrder = new vn.edu.patterrnsdemo.behavioral.interpreter.OrderContext(350_000, "VIP MEMBER", 12);
+                boolean vipAccepted = expression.interpret(vip);
+                boolean regularAccepted = expression.interpret(regular);
+                boolean quantityAccepted = expression.interpret(largeOrder);
+                boolean quotedValueMatches = interpreter.interpret("CUSTOMER_TYPE == \"VIP MEMBER\"", vip);
 
-                vn.edu.patterrnsdemo.behavioral.interpreter.OrderContext promotionOrder =
-                        new vn.edu.patterrnsdemo.behavioral.interpreter.OrderContext(
-                                750_000,
-                                "VIP",
-                                8
-                        );
-
-                PromotionRuleInterpreter interpreter =
-                        new PromotionRuleInterpreter();
-
-                Expression rootExpression = interpreter.parse(rule);
-                boolean accepted = rootExpression.interpret(promotionOrder);
-
-                sb.append("[1] Quy tắc: ")
-                        .append(rule)
-                        .append("\n");
-
-                sb.append("[2] Tổng đơn: ")
-                        .append(promotionOrder.getOrderTotal())
-                        .append(" VND\n");
-
-                sb.append("[3] Loại khách: ")
-                        .append(promotionOrder.getCustomerType())
-                        .append("\n");
-
-                sb.append("[4] Số món: ")
-                        .append(promotionOrder.getItemCount())
-                        .append("\n");
-
-                sb.append("==> Kết quả áp dụng khuyến mãi: ")
-                        .append(accepted ? "ĐẠT" : "KHÔNG ĐẠT");
-
+                sb.append("[1] Quy tắc: ").append(rule).append('\n');
+                sb.append("[2] Đơn thành viên 750.000đ / 8 món: ").append(vipAccepted ? "Có ưu đãi" : "Không có ưu đãi").append('\n');
+                sb.append("[3] Đơn thường 750.000đ / 12 món: ").append(regularAccepted ? "Có ưu đãi" : "Không có ưu đãi").append('\n');
+                sb.append("[4] Đơn thành viên 350.000đ / 12 món: ").append(quantityAccepted ? "Có ưu đãi" : "Không có ưu đãi").append('\n');
+                sb.append("\n==> Đánh giá: ").append(vipAccepted && !regularAccepted && quantityAccepted && quotedValueMatches
+                        ? "PASS — Một cây biểu thức dùng lại cho nhiều đơn, xử lý đúng NOT, AND, OR và giá trị trong nháy."
+                        : "FAIL — Cây biểu thức đánh giá sai một tình huống.");
                 break;
             }
 
             case "Visitor":
             {
-                OrderElement[] reportOrders =
-                        {
-                        new InStoreOrder("IS-001", 1_200_000, 120_000),
-                        new DeliveryOrder("DL-001", 850_000, 40_000),
-                        new vn.edu.patterrnsdemo.behavioral.visitor.CateringEventOrder(
-                                "CE-001", 5_000_000, 500_000
-                        )
+                OrderElement[] orders = {
+                    new InStoreOrder("IS-001", 1_200_000, 120_000),
+                    new DeliveryOrder("DL-001", 850_000, 40_000),
+                    new vn.edu.patterrnsdemo.behavioral.visitor.CateringEventOrder("CE-001", 5_000_000, 500_000)
                 };
-
-                OrderReportVisitor reportVisitor = new OrderReportVisitor();
-
-                for (OrderElement order : reportOrders)
+                RevenueReportVisitor revenue = new RevenueReportVisitor();
+                TaxAuditVisitor tax = new TaxAuditVisitor(new java.math.BigDecimal("0.075"),
+                        TaxAuditVisitor.DEFAULT_DELIVERY_RATE, TaxAuditVisitor.DEFAULT_CATERING_RATE);
+                OrderReportVisitor report = new OrderReportVisitor(revenue, tax);
+                for (OrderElement order : orders)
                 {
-                    order.accept(reportVisitor);
+                    order.accept(report);
                 }
 
-                sb.append(reportVisitor.getFullReport());
+                String output = report.getFullReport();
+                sb.append(output);
+                boolean passed = revenue.getTotalRevenue() == 7_710_000 && revenue.getTotalOrderCount() == 3
+                        && tax.getEstimatedTax() == 717_000 && tax.getAuditedOrderCount() == 3
+                        && output.contains("7,5%");
+                sb.append("\n\n==> Đánh giá: ").append(passed
+                        ? "PASS — Cùng ba đơn tạo được báo cáo doanh thu và thuế bằng hai Visitor."
+                        : "FAIL — Báo cáo áp sai số liệu hoặc thuế suất.");
                 break;
             }
+
 
             default:
                 sb.append("Không Tìm Thấy Mẫu Thiết Kế Theo Yêu Cầu");

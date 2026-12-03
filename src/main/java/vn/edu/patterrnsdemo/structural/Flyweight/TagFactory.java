@@ -1,12 +1,11 @@
 package vn.edu.patterrnsdemo.structural.Flyweight;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 public class TagFactory
 {
-    private static final Map<String, IngredientTag> cache =
-            new HashMap<>();
+    private static final ConcurrentMap<TagKey, IngredientTag> CACHE = new ConcurrentHashMap<>();
 
     private TagFactory()
     {
@@ -17,24 +16,17 @@ public class TagFactory
             String iconUrl,
             String warningMessage)
     {
-        IngredientTag tag = cache.get(tagName);
-
-        if (tag == null)
-        {
-            tag = new IngredientTag(
-                    tagName,
-                    iconUrl,
-                    warningMessage
-            );
-
-            cache.put(tagName, tag);
-        }
-
-        return tag;
+        TagKey key = new TagKey(tagName, iconUrl, warningMessage);
+        return CACHE.computeIfAbsent(key, state ->
+                new IngredientTag(state.tagName(), state.iconUrl(), state.warningMessage()));
     }
 
     public static int getTotalTags()
     {
-        return cache.size();
+        return CACHE.size();
+    }
+
+    private record TagKey(String tagName, String iconUrl, String warningMessage)
+    {
     }
 }

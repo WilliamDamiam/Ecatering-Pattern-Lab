@@ -10,7 +10,7 @@ public class ListMenuIterator implements MenuIterator
 
     public ListMenuIterator(List<MenuItem> items)
     {
-        this.items = items;
+        this.items = List.copyOf(items);
         this.position = 0;
     }
 

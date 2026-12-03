@@ -4,18 +4,16 @@ public class StockCheck extends OrderValidator
 {
     @Override
     public boolean validate(
-            String user,
-            double amount,
+            OrderValidationRequest request,
             StringBuilder logBuilder)
     {
-        logBuilder.append(
-                "[Mắt xích 2] Kiểm tra nguyên liệu trong kho...\n"
-        );
+        logBuilder.append("[Mắt xích 2] Số phần cần / số phần có thể chế biến: ")
+                .append(request.requestedPortions())
+                .append(" / ")
+                .append(request.availablePortions())
+                .append('\n');
 
-        // Giả lập kho luôn đủ với đơn <= 600.000đ
-        boolean enoughStock = amount <= 600000;
-
-        if (!enoughStock)
+        if (request.requestedPortions() > request.availablePortions())
         {
             logBuilder.append(
                     "   -> [NGẮT CHUỖI] Nguyên liệu trong kho không đủ để xử lý đơn hàng.\n"
@@ -29,8 +27,7 @@ public class StockCheck extends OrderValidator
         );
 
         return validateNext(
-                user,
-                amount,
+                request,
                 logBuilder
         );
     }

@@ -1,6 +1,5 @@
 package vn.edu.patterrnsdemo.creational.abstractfactory;
 
-public interface Drink 
+public interface Drink extends MenuItem
 {
-    String getName();
 }

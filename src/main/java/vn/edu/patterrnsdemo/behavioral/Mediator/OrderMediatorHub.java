@@ -1,6 +1,6 @@
 package vn.edu.patterrnsdemo.behavioral.Mediator;
 
-public class OrderMediatorHub
+public class OrderMediatorHub implements OrderMediator
 {
     private KitchenComponent kitchen;
     private DriverComponent driver;
@@ -21,52 +21,21 @@ public class OrderMediatorHub
         this.customer = customer;
     }
 
-    public String sendNotification(String sender, String message)
+    @Override
+    public String notify(Event event, String message)
     {
-        StringBuilder sb = new StringBuilder();
+        return switch (event) {
+            case ORDER_READY -> "[Mediator] Nhà bếp → Tài xế\n"
+                    + (driver == null ? unavailable("Tài xế") : driver.receiveMessage(message));
+            case DRIVER_ARRIVED -> "[Mediator] Tài xế → Khách hàng\n"
+                    + (customer == null ? unavailable("Khách hàng") : customer.receiveMessage(message));
+            case DISH_CHANGE_REQUESTED -> "[Mediator] Khách hàng → Nhà bếp\n"
+                    + (kitchen == null ? unavailable("Nhà bếp") : kitchen.receiveMessage(message));
+        };
+    }
 
-        sb.append("[Mediator] Nhận tín hiệu từ ")
-                .append(sender)
-                .append(": ")
-                .append(message)
-                .append("\n");
-
-        switch (sender)
-        {
-            case "KITCHEN":
-                sb.append("[Mediator] Điều phối thông tin đến Tài xế.\n");
-
-                if (driver != null)
-                {
-                    sb.append(driver.receiveMessage(message));
-                }
-
-                break;
-
-            case "DRIVER":
-                sb.append("[Mediator] Điều phối thông tin đến Khách hàng.\n");
-
-                if (customer != null)
-                {
-                    sb.append(customer.receiveMessage(message));
-                }
-
-                break;
-
-            case "CUSTOMER":
-                sb.append("[Mediator] Điều phối yêu cầu của khách đến Nhà bếp.\n");
-
-                if (kitchen != null)
-                {
-                    sb.append(kitchen.receiveMessage(message));
-                }
-
-                break;
-
-            default:
-                sb.append("[Mediator] Không xác định được bên gửi.\n");
-        }
-
-        return sb.toString();
+    private String unavailable(String recipient)
+    {
+        return "   -> Chưa thể chuyển tiếp. " + recipient + " chưa đăng ký.\n";
     }
 }

@@ -2,17 +2,17 @@ package vn.edu.patterrnsdemo.behavioral.Mediator;
 
 public class KitchenComponent
 {
-    private final OrderMediatorHub mediator;
+    private final OrderMediator mediator;
 
-    public KitchenComponent(OrderMediatorHub mediator)
+    public KitchenComponent(OrderMediator mediator)
     {
         this.mediator = mediator;
     }
 
     public String finishCooking()
     {
-        return mediator.sendNotification(
-                "KITCHEN",
+        return mediator.notify(
+                OrderMediator.Event.ORDER_READY,
                 "Đơn ORD-777 đã nấu xong và sẵn sàng bàn giao."
         );
     }

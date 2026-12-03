@@ -2,17 +2,17 @@ package vn.edu.patterrnsdemo.behavioral.Mediator;
 
 public class CustomerComponent
 {
-    private final OrderMediatorHub mediator;
+    private final OrderMediator mediator;
 
-    public CustomerComponent(OrderMediatorHub mediator)
+    public CustomerComponent(OrderMediator mediator)
     {
         this.mediator = mediator;
     }
 
     public String requestChangeDish()
     {
-        return mediator.sendNotification(
-                "CUSTOMER",
+        return mediator.notify(
+                OrderMediator.Event.DISH_CHANGE_REQUESTED,
                 "Khách hàng yêu cầu đổi món trong đơn ORD-777."
         );
     }

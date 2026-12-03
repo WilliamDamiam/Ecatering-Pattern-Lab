@@ -5,6 +5,8 @@ public class ShippingState implements OrderState
     @Override
     public String handleNext(OrderContext context)
     {
+        context.setState(new DeliveredState());
+
         return "   -> [State: Đang giao] "
                 + "Shipper đã giao đơn hàng thành công.\n";
     }

@@ -11,6 +11,11 @@ public class DeliveryFeeCalculator
 
     public double calculate(double distanceKm)
     {
+        if (!Double.isFinite(distanceKm) || distanceKm < 0)
+        {
+            throw new IllegalArgumentException("Quãng đường phải là số hữu hạn không âm.");
+        }
+
         if (currentStrategy == null)
         {
             throw new IllegalStateException(

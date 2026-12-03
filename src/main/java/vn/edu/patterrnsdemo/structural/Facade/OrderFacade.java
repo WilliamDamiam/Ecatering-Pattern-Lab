@@ -15,12 +15,27 @@ public class OrderFacade
 
     public String quickPlaceOrder(String cartId, String userId)
     {
+        if (cartId == null || cartId.isBlank() || userId == null || userId.isBlank())
+        {
+            throw new IllegalArgumentException("Mã giỏ hàng và mã khách hàng là bắt buộc.");
+        }
+
         StringBuilder result = new StringBuilder();
 
         result.append("[Facade] Bắt đầu Quick Checkout...\n");
 
-        // 1. Trừ nguyên liệu trong kho
-        result.append(stockService.deductStock(cartId));
+        // Dừng trước khi xuất hóa đơn hoặc gửi thông báo nếu kho từ chối đặt hàng.
+        try
+        {
+            result.append(stockService.deductStock(cartId));
+        }
+        catch (IllegalStateException exception)
+        {
+            return result.append("[Facade] Dừng đặt hàng · ")
+                    .append(exception.getMessage())
+                    .append("\n")
+                    .toString();
+        }
 
         // 2. Tạo hóa đơn
         result.append(invoiceService.generateInvoice(cartId));

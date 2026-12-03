@@ -2,17 +2,17 @@ package vn.edu.patterrnsdemo.behavioral.Mediator;
 
 public class DriverComponent
 {
-    private final OrderMediatorHub mediator;
+    private final OrderMediator mediator;
 
-    public DriverComponent(OrderMediatorHub mediator)
+    public DriverComponent(OrderMediator mediator)
     {
         this.mediator = mediator;
     }
 
     public String reportArrived()
     {
-        return mediator.sendNotification(
-                "DRIVER",
+        return mediator.notify(
+                OrderMediator.Event.DRIVER_ARRIVED,
                 "Tài xế đã đến điểm giao hàng."
         );
     }

@@ -22,8 +22,10 @@ public final class RevenueReportVisitor implements OrderVisitor {
 
     @Override
     public void visit(DeliveryOrder order) {
-        deliveryFoodRevenue = Math.addExact(deliveryFoodRevenue, order.getFoodAmount());
-        deliveryFeeRevenue = Math.addExact(deliveryFeeRevenue, order.getDeliveryFee());
+        long nextFoodRevenue = Math.addExact(deliveryFoodRevenue, order.getFoodAmount());
+        long nextFeeRevenue = Math.addExact(deliveryFeeRevenue, order.getDeliveryFee());
+        deliveryFoodRevenue = nextFoodRevenue;
+        deliveryFeeRevenue = nextFeeRevenue;
         deliveryOrderCount++;
     }
 

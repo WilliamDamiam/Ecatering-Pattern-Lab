@@ -1,7 +1,5 @@
 package vn.edu.patterrnsdemo.creational.builder;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public final class Order
@@ -20,10 +18,7 @@ public final class Order
     {
         this.customerName = builder.customerName;
 
-        // Defensive Copy để đảm bảo tính bất biến
-        this.itemsList = Collections.unmodifiableList(
-                new ArrayList<>(builder.itemsList)
-        );
+        this.itemsList = builder.itemsList;
 
         this.note = builder.note;
         this.couponCode = builder.couponCode;
@@ -89,8 +84,17 @@ public final class Order
 
         public OrderBuilder(String customerName, List<String> itemsList)
         {
+            if (customerName == null || customerName.isBlank())
+            {
+                throw new IllegalArgumentException("Cần có tên khách hàng.");
+            }
+            if (itemsList == null || itemsList.isEmpty()
+                    || itemsList.stream().anyMatch(item -> item == null || item.isBlank()))
+            {
+                throw new IllegalArgumentException("Đơn hàng cần có ít nhất một món và mỗi món phải có tên.");
+            }
             this.customerName = customerName;
-            this.itemsList = itemsList;
+            this.itemsList = List.copyOf(itemsList);
         }
 
         public OrderBuilder setNote(String note)

@@ -2,7 +2,7 @@ package vn.edu.patterrnsdemo.behavioral.ChainOfResponsibility;
 
 public abstract class OrderValidator
 {
-    protected OrderValidator nextValidator;
+    private OrderValidator nextValidator;
 
     public void setNext(OrderValidator nextValidator)
     {
@@ -10,8 +10,7 @@ public abstract class OrderValidator
     }
 
     protected boolean validateNext(
-            String user,
-            double amount,
+            OrderValidationRequest request,
             StringBuilder logBuilder)
     {
         if (nextValidator == null)
@@ -20,14 +19,12 @@ public abstract class OrderValidator
         }
 
         return nextValidator.validate(
-                user,
-                amount,
+                request,
                 logBuilder
         );
     }
 
     public abstract boolean validate(
-            String user,
-            double amount,
+            OrderValidationRequest request,
             StringBuilder logBuilder);
 }

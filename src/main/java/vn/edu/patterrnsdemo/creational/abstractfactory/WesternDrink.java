@@ -1,6 +1,6 @@
 package vn.edu.patterrnsdemo.creational.abstractfactory;
 
-public class WesternDrink implements MenuItem
+public class WesternDrink implements Drink
 {
     @Override
     public String getName()

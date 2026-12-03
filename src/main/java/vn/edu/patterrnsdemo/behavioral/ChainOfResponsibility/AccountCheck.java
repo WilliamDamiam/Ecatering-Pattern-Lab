@@ -4,18 +4,15 @@ public class AccountCheck extends OrderValidator
 {
     @Override
     public boolean validate(
-            String user,
-            double amount,
+            OrderValidationRequest request,
             StringBuilder logBuilder)
     {
+        String user = request.customer();
         logBuilder.append("[Mắt xích 1] Kiểm tra trạng thái tài khoản: ")
                 .append(user)
                 .append("\n");
 
-        // Giả lập tài khoản bị khóa
-        if (user == null
-                || user.trim().isEmpty()
-                || "LOCKED_USER".equalsIgnoreCase(user))
+        if (user == null || user.isBlank() || !request.accountActive())
         {
             logBuilder.append(
                     "   -> [NGẮT CHUỖI] Tài khoản không hợp lệ hoặc đã bị khóa.\n"
@@ -29,8 +26,7 @@ public class AccountCheck extends OrderValidator
         );
 
         return validateNext(
-                user,
-                amount,
+                request,
                 logBuilder
         );
     }

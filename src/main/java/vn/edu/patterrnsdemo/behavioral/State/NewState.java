@@ -15,8 +15,10 @@ public class NewState implements OrderState
     @Override
     public String handleCancel(OrderContext context)
     {
+        context.setState(new CancelledState());
+
         return "   -> [State: Mới tạo] "
-                + "Hủy đơn thành công và tiến hành hoàn tiền.\n";
+                + "Hủy đơn thành công trước khi xác nhận thanh toán.\n";
     }
 
     @Override

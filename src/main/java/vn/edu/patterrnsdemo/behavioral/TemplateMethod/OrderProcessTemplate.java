@@ -9,9 +9,19 @@ public abstract class OrderProcessTemplate
      */
     public final String processOrder()
     {
+        return processOrder(true);
+    }
+
+    public final String processOrder(boolean paymentConfirmed)
+    {
         StringBuilder sb = new StringBuilder();
 
         sb.append(receiveOrder());
+        if (!paymentConfirmed)
+        {
+            return sb.append("[Bước 2] Thanh toán chưa được xác nhận. Tạm dừng xử lý đơn.\n")
+                    .toString();
+        }
         sb.append(checkPayment());
         sb.append(cook());
         sb.append(deliver());

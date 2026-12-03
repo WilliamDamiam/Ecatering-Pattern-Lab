@@ -4,18 +4,18 @@ public class BalanceCheck extends OrderValidator
 {
     @Override
     public boolean validate(
-            String user,
-            double amount,
+            OrderValidationRequest request,
             StringBuilder logBuilder)
     {
         logBuilder.append(
-                        "[Mắt xích 3] Kiểm tra số dư ví cho hóa đơn: "
+                        "[Mắt xích 3] Hóa đơn / số dư ví (VND): "
                 )
-                .append(String.format("%,.0fđ", amount))
-                .append("\n");
+                .append(request.amount())
+                .append(" / ")
+                .append(request.walletBalance())
+                .append('\n');
 
-        // Giả lập số dư ví tối đa 500.000đ
-        if (amount > 500000)
+        if (request.amount() > request.walletBalance())
         {
             logBuilder.append(
                     "   -> [NGẮT CHUỖI] Số dư ví không đủ để thanh toán.\n"
@@ -29,8 +29,7 @@ public class BalanceCheck extends OrderValidator
         );
 
         return validateNext(
-                user,
-                amount,
+                request,
                 logBuilder
         );
     }

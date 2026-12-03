@@ -13,9 +13,18 @@ public class MomoPaymentAdapter implements OrderPayment
     @Override
     public String executePay(double amount)
     {
-        // Chuyển đổi kiểu dữ liệu:
-        // double của E-Catering -> int của MoMo SDK
-        int convertedMoney = (int) Math.round(amount);
+        if (!Double.isFinite(amount))
+        {
+            throw new IllegalArgumentException("Số tiền phải là một giá trị hữu hạn.");
+        }
+
+        // SDK mô phỏng chỉ nhận số đồng nguyên dương trong phạm vi int.
+        long roundedAmount = Math.round(amount);
+        if (roundedAmount <= 0 || roundedAmount > Integer.MAX_VALUE)
+        {
+            throw new IllegalArgumentException("Số tiền sau khi làm tròn nằm ngoài giới hạn của MoMo SDK.");
+        }
+        int convertedMoney = (int) roundedAmount;
 
         StringBuilder result = new StringBuilder();
 

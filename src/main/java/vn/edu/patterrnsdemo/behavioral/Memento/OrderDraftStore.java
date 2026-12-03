@@ -1,16 +1,17 @@
 package vn.edu.patterrnsdemo.behavioral.Memento;
 
-import java.util.Stack;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 public class OrderDraftStore
 {
     // Lịch sử Undo
-    private final Stack<OrderMemento> mementoHistory =
-            new Stack<>();
+    private final Deque<OrderMemento> mementoHistory =
+            new ArrayDeque<>();
 
     // Lịch sử Redo
-    private final Stack<OrderMemento> redoHistory =
-            new Stack<>();
+    private final Deque<OrderMemento> redoHistory =
+            new ArrayDeque<>();
 
     public void saveDraft(OrderMemento memento)
     {

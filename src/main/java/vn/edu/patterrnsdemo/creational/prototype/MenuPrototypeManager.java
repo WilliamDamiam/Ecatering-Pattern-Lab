@@ -2,6 +2,7 @@ package vn.edu.patterrnsdemo.creational.prototype;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 public class MenuPrototypeManager
 {
@@ -12,7 +13,8 @@ public class MenuPrototypeManager
             String key,
             MenuItemPrototype prototype)
     {
-        prototypes.put(key, prototype);
+        prototypes.put(Objects.requireNonNull(key, "key"),
+                Objects.requireNonNull(prototype, "prototype").clone());
     }
 
     public MenuItemPrototype createClone(String key)

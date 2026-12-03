@@ -3,13 +3,13 @@ package vn.edu.patterrnsdemo.creational.abstractfactory;
 public class AsianMenuFactory implements MenuFactory
 {
     @Override
-    public MenuItem createFood()
+    public Food createFood()
     {
         return new AsianFood();
     }
 
     @Override
-    public MenuItem createDrink()
+    public Drink createDrink()
     {
         return new AsianDrink();
     }

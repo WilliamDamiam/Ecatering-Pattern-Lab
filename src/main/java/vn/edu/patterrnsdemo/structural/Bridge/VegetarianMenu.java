@@ -1,7 +1,11 @@
 package vn.edu.patterrnsdemo.structural.Bridge;
 
+import java.util.List;
+
 public class VegetarianMenu extends MenuAbstraction
 {
+    private static final List<String> DISHES = List.of("Bún nấm", "Đậu hũ sả", "Gỏi cuốn chay");
+
     public VegetarianMenu(DisplayPlatform platform)
     {
         super(platform);
@@ -10,6 +14,6 @@ public class VegetarianMenu extends MenuAbstraction
     @Override
     public String display()
     {
-        return "Thực đơn Chay -> " + platform.renderUI();
+        return platform.renderUI("Thực đơn chay", DISHES);
     }
 }

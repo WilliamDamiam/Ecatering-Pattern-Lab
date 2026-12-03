@@ -3,16 +3,17 @@ package vn.edu.patterrnsdemo;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
-import javafx.animation.ScaleTransition;
 import javafx.animation.TranslateTransition;
 import javafx.application.Application;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.Cursor;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -22,6 +23,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.fxml.FXMLLoader;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.util.Duration;
@@ -37,8 +39,11 @@ import java.net.URL;
  */
 public class App extends Application {
 
-    private static final double WINDOW_WIDTH = 1200;
-    private static final double WINDOW_HEIGHT = 800;
+    private static final double WINDOW_WIDTH = 1280;
+    private static final double WINDOW_HEIGHT = 820;
+    private static final double MIN_WINDOW_WIDTH = 960;
+    private static final double MIN_WINDOW_HEIGHT = 710;
+    private static final String WINDOW_TITLE = "E-Catering Pattern Lab";
 
     private static Stage primaryStage;
     private static StackPane contentHost;
@@ -78,16 +83,17 @@ public class App extends Application {
         URL stylesheet = requireResource("styles.css");
         windowShell.getStylesheets().add(stylesheet.toExternalForm());
 
-        Scene scene = new Scene(windowShell, WINDOW_WIDTH, WINDOW_HEIGHT);
-        scene.setFill(Color.web("#070a14"));
+        Rectangle2D workArea = Screen.getPrimary().getVisualBounds();
+        double width = Math.min(WINDOW_WIDTH, workArea.getWidth());
+        double height = Math.min(WINDOW_HEIGHT, workArea.getHeight());
+        Scene scene = new Scene(windowShell, width, height);
+        scene.setFill(Color.web("#081321"));
         installResizeSupport(scene);
 
-        primaryStage.setTitle(
-                "E-Catering System | Design Pattern Intelligence Lab"
-        );
+        primaryStage.setTitle(WINDOW_TITLE);
         primaryStage.setScene(scene);
-        primaryStage.setMinWidth(1020);
-        primaryStage.setMinHeight(690);
+        primaryStage.setMinWidth(Math.min(MIN_WINDOW_WIDTH, width));
+        primaryStage.setMinHeight(Math.min(MIN_WINDOW_HEIGHT, height));
         primaryStage.setResizable(true);
         primaryStage.centerOnScreen();
         primaryStage.show();
@@ -98,60 +104,41 @@ public class App extends Application {
     }
 
     /**
-     * Hiệu ứng mở ứng dụng ngắn và nhẹ: cửa sổ mờ dần, trượt lên và
-     * phóng về đúng kích thước. Chuyển động chỉ chạy một lần khi khởi động.
+     * Hiệu ứng mờ dần và trượt nhẹ khi mở ứng dụng.
      */
     private void playStartupAnimation(Node windowShell) {
         windowShell.setOpacity(0);
-        windowShell.setTranslateY(18);
-        windowShell.setScaleX(0.985);
-        windowShell.setScaleY(0.985);
+        windowShell.setTranslateY(8);
 
-        FadeTransition fade = new FadeTransition(Duration.millis(360), windowShell);
+        FadeTransition fade = new FadeTransition(Duration.millis(210), windowShell);
         fade.setFromValue(0);
         fade.setToValue(1);
 
-        TranslateTransition slide = new TranslateTransition(Duration.millis(420), windowShell);
-        slide.setFromY(18);
+        TranslateTransition slide = new TranslateTransition(Duration.millis(260), windowShell);
+        slide.setFromY(8);
         slide.setToY(0);
         slide.setInterpolator(Interpolator.EASE_OUT);
 
-        ScaleTransition scale = new ScaleTransition(Duration.millis(420), windowShell);
-        scale.setFromX(0.985);
-        scale.setFromY(0.985);
-        scale.setToX(1);
-        scale.setToY(1);
-        scale.setInterpolator(Interpolator.EASE_OUT);
-
-        new ParallelTransition(fade, slide, scale).play();
+        new ParallelTransition(fade, slide).play();
     }
 
     private HBox createTitleBar() {
-        StackPane miniLogo = new StackPane();
-        miniLogo.getStyleClass().add("window-mini-logo");
-        Label miniLogoText = new Label("DP");
-        miniLogoText.getStyleClass().add("window-mini-logo-text");
-        miniLogo.getChildren().add(miniLogoText);
-
-        Label windowTitle = new Label("E-CATERING  /  DESIGN PATTERN INTELLIGENCE LAB");
+        Label windowTitle = new Label(WINDOW_TITLE);
         windowTitle.getStyleClass().add("window-title-text");
-
-        Label runtimeBadge = new Label("JAVAFX DESKTOP");
-        runtimeBadge.getStyleClass().add("window-runtime-badge");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button minimizeButton = createWindowButton("—", "window-minimize");
-        maximizeButton = createWindowButton("□", "window-maximize");
-        Button closeButton = createWindowButton("×", "window-close");
+        Button minimizeButton = createWindowButton("—", "Thu nhỏ", "window-minimize");
+        maximizeButton = createWindowButton("□", "Phóng to", "window-maximize");
+        Button closeButton = createWindowButton("×", "Đóng", "window-close");
 
         minimizeButton.setOnAction(event -> primaryStage.setIconified(true));
         maximizeButton.setOnAction(event -> toggleMaximize());
         closeButton.setOnAction(event -> primaryStage.close());
 
         HBox titleBar = new HBox(
-                miniLogo, windowTitle, runtimeBadge, spacer,
+                windowTitle, spacer,
                 minimizeButton, maximizeButton, closeButton
         );
         titleBar.setAlignment(Pos.CENTER_LEFT);
@@ -168,14 +155,20 @@ public class App extends Application {
             }
         });
 
-        primaryStage.maximizedProperty().addListener((observable, oldValue, maximized) ->
-                maximizeButton.setText(maximized ? "❐" : "□"));
+        primaryStage.maximizedProperty().addListener((observable, oldValue, maximized) -> {
+            String action = maximized ? "Khôi phục cửa sổ" : "Phóng to";
+            maximizeButton.setText(maximized ? "❐" : "□");
+            maximizeButton.setAccessibleText(action);
+            maximizeButton.getTooltip().setText(action);
+        });
 
         return titleBar;
     }
 
-    private Button createWindowButton(String text, String specificStyleClass) {
+    private Button createWindowButton(String text, String action, String specificStyleClass) {
         Button button = new Button(text);
+        button.setAccessibleText(action);
+        button.setTooltip(new Tooltip(action));
         button.setFocusTraversable(false);
         button.getStyleClass().addAll("window-control", specificStyleClass);
         return button;

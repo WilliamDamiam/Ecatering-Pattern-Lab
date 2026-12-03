@@ -1,6 +1,6 @@
 package vn.edu.patterrnsdemo.creational.abstractfactory;
 
-public class AsianFood implements MenuItem
+public class AsianFood implements Food
 {
     @Override
     public String getName()

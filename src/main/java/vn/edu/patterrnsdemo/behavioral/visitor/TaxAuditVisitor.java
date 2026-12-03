@@ -40,8 +40,10 @@ public final class TaxAuditVisitor implements OrderVisitor {
     @Override
     public void visit(InStoreOrder order) {
         long base = order.getGrossAmount();
-        taxableAmount = Math.addExact(taxableAmount, base);
-        inStoreTax = Math.addExact(inStoreTax, calculateTax(base, inStoreRate));
+        long nextTaxableAmount = Math.addExact(taxableAmount, base);
+        long nextTax = Math.addExact(inStoreTax, calculateTax(base, inStoreRate));
+        taxableAmount = nextTaxableAmount;
+        inStoreTax = nextTax;
         auditedOrderCount++;
     }
 
@@ -49,16 +51,20 @@ public final class TaxAuditVisitor implements OrderVisitor {
     public void visit(DeliveryOrder order) {
         // Quy ước demo: chỉ tiền món ăn là doanh thu chịu thuế; phí giao hàng tách riêng.
         long base = order.getFoodAmount();
-        taxableAmount = Math.addExact(taxableAmount, base);
-        deliveryTax = Math.addExact(deliveryTax, calculateTax(base, deliveryRate));
+        long nextTaxableAmount = Math.addExact(taxableAmount, base);
+        long nextTax = Math.addExact(deliveryTax, calculateTax(base, deliveryRate));
+        taxableAmount = nextTaxableAmount;
+        deliveryTax = nextTax;
         auditedOrderCount++;
     }
 
     @Override
     public void visit(CateringEventOrder order) {
         long base = order.getGrossAmount();
-        taxableAmount = Math.addExact(taxableAmount, base);
-        cateringTax = Math.addExact(cateringTax, calculateTax(base, cateringRate));
+        long nextTaxableAmount = Math.addExact(taxableAmount, base);
+        long nextTax = Math.addExact(cateringTax, calculateTax(base, cateringRate));
+        taxableAmount = nextTaxableAmount;
+        cateringTax = nextTax;
         auditedOrderCount++;
     }
 
@@ -89,9 +95,12 @@ public final class TaxAuditVisitor implements OrderVisitor {
     public String getReport() {
         StringBuilder report = new StringBuilder();
         report.append("[BÁO CÁO KIỂM TOÁN THUẾ]\n")
-              .append("- Thuế đơn tại chỗ (8%): ").append(formatVnd(inStoreTax)).append('\n')
-              .append("- Thuế đơn giao hàng (8% tiền món): ").append(formatVnd(deliveryTax)).append('\n')
-              .append("- Thuế tiệc/sự kiện (10%): ").append(formatVnd(cateringTax)).append('\n')
+              .append("- Thuế đơn tại chỗ (").append(formatRate(inStoreRate))
+              .append("): ").append(formatVnd(inStoreTax)).append('\n')
+              .append("- Thuế đơn giao hàng (").append(formatRate(deliveryRate))
+              .append(" tiền món): ").append(formatVnd(deliveryTax)).append('\n')
+              .append("- Thuế tiệc/sự kiện (").append(formatRate(cateringRate))
+              .append("): ").append(formatVnd(cateringTax)).append('\n')
               .append("- Doanh thu chịu thuế: ").append(formatVnd(taxableAmount)).append('\n')
               .append("- Số đơn đã kiểm toán: ").append(auditedOrderCount).append('\n')
               .append("=> THUẾ DỰ KIẾN: ").append(formatVnd(getEstimatedTax()));
@@ -111,6 +120,10 @@ public final class TaxAuditVisitor implements OrderVisitor {
             throw new IllegalArgumentException(fieldName + " phải nằm trong khoảng 0..1");
         }
         return rate;
+    }
+
+    private static String formatRate(BigDecimal rate) {
+        return rate.movePointRight(2).stripTrailingZeros().toPlainString().replace('.', ',') + "%";
     }
 
     private static String formatVnd(long amount) {
