@@ -13,28 +13,8 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>26</maven.compiler.source>
-        <maven.compiler.target>26</maven.compiler.target>
         <javafx.version>26.0.2</javafx.version>
     </properties>
-
-    <dependencies>
-
-        <!-- JavaFX Controls -->
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-controls</artifactId>
-            <version>${javafx.version}</version>
-        </dependency>
-
-        <!-- JavaFX FXML -->
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-fxml</artifactId>
-            <version>${javafx.version}</version>
-        </dependency>
-
-    </dependencies>
 
     <build>
         <plugins>
@@ -46,7 +26,6 @@
                 <version>3.16.0</version>
 
                 <configuration>
-                    <release>26</release>
                     <encoding>UTF-8</encoding>
                 </configuration>
             </plugin>
@@ -88,5 +67,43 @@
 
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>openjfx-from-maven</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <properties>
+                <maven.compiler.release>26</maven.compiler.release>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-controls</artifactId>
+                    <version>${javafx.version}</version>
+                </dependency>
+                <dependency>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>javafx-fxml</artifactId>
+                    <version>${javafx.version}</version>
+                </dependency>
+            </dependencies>
+        </profile>
+        <!-- JDK FX 26 đã cung cấp các module JavaFX trong chính bộ JDK. -->
+        <profile>
+            <id>bundled-javafx-26</id>
+            <activation>
+                <jdk>[26,27)</jdk>
+                <file>
+                    <exists>${java.home}/jmods/javafx.fxml.jmod</exists>
+                </file>
+            </activation>
+            <properties>
+                <maven.compiler.source>26</maven.compiler.source>
+                <maven.compiler.target>26</maven.compiler.target>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>

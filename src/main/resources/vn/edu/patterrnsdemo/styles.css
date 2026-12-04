@@ -1,5 +1,25 @@
 /* Pattern Lab desktop theme */
 
+.favorite-action, .favorite-filter {
+    -fx-background-color: #152b3b;
+    -fx-background-radius: 7px;
+    -fx-border-color: #395465;
+    -fx-border-radius: 7px;
+    -fx-text-fill: #d7e4ec;
+    -fx-cursor: hand;
+}
+.favorite-action { -fx-padding: 4px 9px; }
+.favorite-filter { -fx-padding: 2px 7px; }
+.favorite-action:selected, .favorite-filter:selected {
+    -fx-background-color: #3a3025;
+    -fx-border-color: #b58d51;
+    -fx-text-fill: #ffe0a4;
+}
+.favorite-action:focused, .favorite-filter:focused {
+    -fx-border-color: #8cf0d4;
+}
+.pattern-list .favorite-star { -fx-text-fill: #ffcf80; }
+
 .app-window {
     -ink: #edf7ff;
     -body-ink: #c3d3e1;

@@ -1,0 +1,42 @@
+.uml-view {
+    -fx-background-color: #101f30;
+}
+.uml-toolbar {
+    -fx-padding: 5 9;
+    -fx-background-color: #14283a;
+    -fx-border-color: transparent transparent #304659 transparent;
+}
+.uml-counts, .uml-zoom {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 11px;
+    -fx-text-fill: #b6cad8;
+}
+.uml-zoom {
+    -fx-min-width: 34;
+    -fx-alignment: center;
+}
+.uml-button {
+    -fx-padding: 4 8;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-background-color: #1a3042;
+    -fx-border-color: #39546b;
+    -fx-font-size: 11px;
+    -fx-text-fill: #dceaf2;
+    -fx-cursor: hand;
+}
+.uml-button:hover, .uml-button:focused {
+    -fx-background-color: #203e50;
+    -fx-border-color: #89decc;
+    -fx-text-fill: #a9f3df;
+}
+.uml-scroll, .uml-scroll > .viewport, .uml-scroll > .corner {
+    -fx-background-color: #101f30;
+    -fx-padding: 0;
+}
+.uml-scroll .scroll-bar {
+    -fx-background-color: #152a3a;
+}
+.uml-scroll .scroll-bar .thumb {
+    -fx-background-color: #526e81;
+}

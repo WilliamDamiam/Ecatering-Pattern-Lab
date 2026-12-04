@@ -20,6 +20,7 @@ import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -44,12 +45,17 @@ import javafx.scene.text.TextFlow;
 import javafx.util.Duration;
 
 import java.net.URL;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.Set;
+import vn.edu.patterrnsdemo.uml.UmlCatalog;
 
 /**
  * Điều khiển Pattern Lab: tìm kiếm, lọc nhóm, hiển thị metadata,
@@ -80,6 +86,12 @@ public class PrimaryController implements Initializable {
 
     @FXML
     private ToggleButton behavioralFilterButton;
+
+    @FXML
+    private ToggleButton favoritesOnlyButton;
+
+    @FXML
+    private ToggleButton favoriteButton;
 
     @FXML
     private Label totalPatternLabel;
@@ -148,6 +160,12 @@ public class PrimaryController implements Initializable {
     private ToggleButton structureViewButton;
 
     @FXML
+    private ToggleButton umlViewButton;
+
+    @FXML
+    private UmlDiagramView umlCard;
+
+    @FXML
     private HBox outputActionsBox;
 
     @FXML
@@ -187,20 +205,24 @@ public class PrimaryController implements Initializable {
     private Label toastMessage;
 
     private final ObservableList<String> visiblePatterns = FXCollections.observableArrayList();
+    private final Set<String> favorites = new HashSet<>();
+    private final FavoritePatterns favoriteStore = new FavoritePatterns(
+            Path.of(System.getProperty("user.home"), ".ecatering-pattern-lab", "favorites"));
     private PatternFamily activeFamily;
     private SequentialTransition toastAnimation;
     private Timeline consoleRevealTimeline;
     private ScaleTransition runButtonPulse;
     private PauseTransition runButtonReset;
     private PauseTransition structureResizeDebounce;
-    private ParallelTransition workspaceViewTransition;
+    private FadeTransition workspaceFade;
     private ParallelTransition structureDiagramAnimation;
     private PatternStructure activeStructure;
     private PatternStructure renderedStructure;
     private double renderedCanvasWidth = -1;
     private double renderedCanvasHeight = -1;
     private boolean structureRenderDirty = true;
-    private boolean structureViewActive;
+    private enum View { OUTPUT, ROLES, UML }
+    private View activeView = View.OUTPUT;
     private boolean animationsEnabled;
     private boolean running;
 
@@ -213,6 +235,11 @@ public class PrimaryController implements Initializable {
         configureStructureViewer();
         configureSearch();
         configureKeyboardShortcuts();
+        try {
+            favorites.addAll(favoriteStore.load());
+        } catch (IOException error) {
+            showToast(ToastType.WARNING, "Chưa đọc được mẫu yêu thích", error.getLocalizedMessage());
+        }
         if (animationsEnabled) {
             configureAnimations();
         }
@@ -234,8 +261,8 @@ public class PrimaryController implements Initializable {
         ToggleGroup viewGroup = new ToggleGroup();
         outputViewButton.setToggleGroup(viewGroup);
         structureViewButton.setToggleGroup(viewGroup);
-        outputViewButton.setSelected(true);
-        structureViewActive = false;
+        umlViewButton.setToggleGroup(viewGroup);
+        switchWorkspaceView(View.OUTPUT);
     }
 
     private void configureStructureViewer() {
@@ -275,8 +302,11 @@ public class PrimaryController implements Initializable {
                 Region spacer = new Region();
                 HBox.setHgrow(spacer, Priority.ALWAYS);
 
-                Label familyCode = new Label(detail.family.shortCode);
+                Label familyCode = new Label(favorites.contains(patternName) ? "★" : detail.family.shortCode);
                 familyCode.getStyleClass().add("pattern-family-code");
+                if (favorites.contains(patternName)) {
+                    familyCode.getStyleClass().add("favorite-star");
+                }
 
                 HBox row = new HBox(categoryDot, nameLabel, spacer, familyCode);
                 row.setAlignment(Pos.CENTER_LEFT);
@@ -318,7 +348,7 @@ public class PrimaryController implements Initializable {
         }
 
         if (event.isControlDown() && event.getCode() == KeyCode.D) {
-            if (structureViewActive) {
+            if (activeView == View.ROLES) {
                 showOutputView();
             } else {
                 showStructureView();
@@ -327,7 +357,14 @@ public class PrimaryController implements Initializable {
             return;
         }
 
-        if (event.getCode() == KeyCode.ENTER) {
+        if (event.isControlDown() && event.getCode() == KeyCode.U) {
+            showUmlView();
+            event.consume();
+            return;
+        }
+
+        if (event.getCode() == KeyCode.ENTER
+                && !(primaryRoot.getScene().getFocusOwner() instanceof ButtonBase)) {
             handleRunTestButton();
             event.consume();
             return;
@@ -385,79 +422,69 @@ public class PrimaryController implements Initializable {
 
     @FXML
     private void showOutputView() {
-        switchWorkspaceView(false);
+        switchWorkspaceView(View.OUTPUT);
     }
 
     @FXML
     private void showStructureView() {
-        switchWorkspaceView(true);
+        switchWorkspaceView(View.ROLES);
     }
 
-    private void switchWorkspaceView(boolean showStructure) {
-        outputViewButton.setSelected(!showStructure);
-        structureViewButton.setSelected(showStructure);
+    @FXML
+    private void showUmlView() {
+        switchWorkspaceView(View.UML);
+    }
 
-        Node incoming = showStructure ? structureCard : consoleCard;
-        Node outgoing = showStructure ? consoleCard : structureCard;
-        structureViewActive = showStructure;
-
-        workspaceModeDot.getStyleClass().remove("mode-structure");
-        if (showStructure) {
-            workspaceModeDot.getStyleClass().add("mode-structure");
-            workspaceModeTitle.setText("Sơ đồ cấu trúc");
-            workspaceModeCaption.setText("Bản đồ vai trò và quan hệ của mẫu đang chọn");
-        } else {
-            workspaceModeTitle.setText("Kết quả mô phỏng");
-            workspaceModeCaption.setText("Theo dõi từng bước xử lý và kết quả kiểm tra");
-        }
-
-        outputActionsBox.setVisible(!showStructure);
-        outputActionsBox.setManaged(!showStructure);
-
-        if (workspaceViewTransition != null) {
-            workspaceViewTransition.stop();
-        }
-
-        incoming.setManaged(true);
-        incoming.setVisible(true);
-
-        if (!animationsEnabled || outgoing == null || !outgoing.isVisible()) {
-            incoming.setOpacity(1);
-            incoming.setTranslateY(0);
-            outgoing.setVisible(false);
-            outgoing.setManaged(false);
-            if (showStructure) {
-                Platform.runLater(this::renderStructureDiagram);
-            }
-            return;
-        }
-
-        incoming.setOpacity(0);
-        incoming.setTranslateY(8);
-
-        FadeTransition fadeOut = new FadeTransition(Duration.millis(120), outgoing);
-        fadeOut.setToValue(0);
-
-        FadeTransition fadeIn = new FadeTransition(Duration.millis(205), incoming);
-        fadeIn.setToValue(1);
-
-        TranslateTransition slideIn = new TranslateTransition(Duration.millis(230), incoming);
-        slideIn.setToY(0);
-        slideIn.setInterpolator(Interpolator.EASE_OUT);
-
-        workspaceViewTransition = new ParallelTransition(fadeOut, fadeIn, slideIn);
-        workspaceViewTransition.setOnFinished(event -> {
-            outgoing.setVisible(false);
-            outgoing.setManaged(false);
-            outgoing.setOpacity(1);
-            if (showStructure) {
-                renderStructureDiagram();
-            }
+    private void switchWorkspaceView(View view) {
+        boolean changed = activeView != view;
+        activeView = view;
+        outputViewButton.setSelected(view == View.OUTPUT);
+        structureViewButton.setSelected(view == View.ROLES);
+        umlViewButton.setSelected(view == View.UML);
+        Node incoming = switch (view) {
+            case OUTPUT -> consoleCard;
+            case ROLES -> structureCard;
+            case UML -> umlCard;
+        };
+        workspaceModeTitle.setText(switch (view) {
+            case OUTPUT -> "Kết quả mô phỏng";
+            case ROLES -> "Vai trò và luồng xử lý";
+            case UML -> "Sơ đồ lớp UML";
         });
-        workspaceViewTransition.play();
+        workspaceModeCaption.setText(switch (view) {
+            case OUTPUT -> "Các bước xử lý và kết quả kiểm tra";
+            case ROLES -> "Các thành phần phối hợp trong ví dụ";
+            case UML -> "Kiểu, thành viên và quan hệ trong mã Java";
+        });
+        workspaceModeDot.getStyleClass().remove("mode-structure");
+        if (view != View.OUTPUT) {
+            workspaceModeDot.getStyleClass().add("mode-structure");
+        }
 
-        if (showStructure) {
+        outputActionsBox.setVisible(view == View.OUTPUT);
+        outputActionsBox.setManaged(view == View.OUTPUT);
+
+        if (workspaceFade != null) {
+            workspaceFade.stop();
+        }
+
+        for (Node card : List.of(consoleCard, structureCard, umlCard)) {
+            card.setVisible(card == incoming);
+            card.setManaged(card == incoming);
+            card.setOpacity(1);
+            card.setTranslateY(0);
+        }
+        if (view == View.ROLES) {
             Platform.runLater(this::renderStructureDiagram);
+        } else if (view == View.UML) {
+            updateUmlDiagram(patternListView.getSelectionModel().getSelectedItem());
+        }
+        if (changed && animationsEnabled) {
+            FadeTransition fade = new FadeTransition(Duration.millis(160), incoming);
+            fade.setFromValue(0.6);
+            fade.setToValue(1.0);
+            fade.play();
+            workspaceFade = fade;
         }
     }
 
@@ -495,13 +522,14 @@ public class PrimaryController implements Initializable {
         searchField.requestFocus();
     }
 
+    @FXML
     private void applyFilters() {
         String selectedPattern = patternListView.getSelectionModel().getSelectedItem();
         String query = searchField.getText() == null
                 ? ""
                 : searchField.getText().trim().toLowerCase(Locale.ROOT);
 
-        visiblePatterns.clear();
+        List<String> matches = new ArrayList<>();
         for (PatternDetail detail : PATTERNS.values()) {
             boolean matchesFamily = activeFamily == null || detail.family == activeFamily;
             boolean matchesSearch = query.isEmpty()
@@ -509,10 +537,12 @@ public class PrimaryController implements Initializable {
                     || detail.intent.toLowerCase(Locale.ROOT).contains(query)
                     || detail.family.displayName.toLowerCase(Locale.ROOT).contains(query);
 
-            if (matchesFamily && matchesSearch) {
-                visiblePatterns.add(detail.name);
+            if (matchesFamily && matchesSearch
+                    && (!favoritesOnlyButton.isSelected() || favorites.contains(detail.name))) {
+                matches.add(detail.name);
             }
         }
+        visiblePatterns.setAll(matches);
 
         visiblePatternCountLabel.setText(String.format(Locale.ROOT, "%02d", visiblePatterns.size()));
 
@@ -527,10 +557,20 @@ public class PrimaryController implements Initializable {
 
     private void updatePatternDetails(String patternName) {
         PatternDetail detail = PATTERNS.get(patternName);
+        favoriteButton.setDisable(detail == null);
+        boolean saved = favorites.contains(patternName);
+        favoriteButton.setSelected(saved);
+        favoriteButton.setText(saved ? "★  Đã lưu" : "☆  Lưu mẫu");
+        favoriteButton.setAccessibleText(saved ? "Bỏ lưu mẫu yêu thích" : "Lưu mẫu yêu thích");
+        if (activeView == View.UML) {
+            updateUmlDiagram(patternName);
+        }
         if (detail == null) {
             workspaceEyebrow.setText("THƯ VIỆN");
             workspaceTitle.setText("Không tìm thấy mẫu");
-            workspaceSubtitle.setText("Thử từ khóa khác hoặc chọn lại bộ lọc ở thanh điều hướng.");
+            workspaceSubtitle.setText(favoritesOnlyButton.isSelected() && favorites.isEmpty()
+                    ? "Tắt bộ lọc ★, chọn một mẫu rồi bấm Lưu mẫu để thêm vào danh sách."
+                    : "Thử từ khóa khác hoặc chọn lại bộ lọc ở thanh điều hướng.");
             patternNumberLabel.setText("--");
             patternFamilyLabel.setText("Không có kết quả");
             patternIntentLabel.setText("Tìm lại");
@@ -551,6 +591,37 @@ public class PrimaryController implements Initializable {
         if (!running) {
             setExecutionState(ExecutionState.IDLE);
         }
+    }
+
+    private void updateUmlDiagram(String name) {
+        umlCard.showDiagram(name == null ? null : UmlCatalog.forPattern(name));
+    }
+
+    @FXML
+    private void toggleFavorite() {
+        String name = patternListView.getSelectionModel().getSelectedItem();
+        if (name == null) {
+            return;
+        }
+        boolean save = favoriteButton.isSelected();
+        try {
+            favoriteStore.setFavorite(name, save);
+        } catch (IOException error) {
+            favoriteButton.setSelected(favorites.contains(name));
+            showToast(ToastType.ERROR, "Không thể lưu thay đổi", error.getLocalizedMessage());
+            return;
+        }
+        if (save) {
+            favorites.add(name);
+        } else {
+            favorites.remove(name);
+        }
+        if (favoritesOnlyButton.isSelected()) {
+            applyFilters();
+        } else {
+            updatePatternDetails(name);
+        }
+        patternListView.refresh();
     }
 
     @FXML
@@ -693,14 +764,14 @@ public class PrimaryController implements Initializable {
     }
 
     private void scheduleStructureRender() {
-        if (structureResizeDebounce == null || !structureViewActive) {
+        if (structureResizeDebounce == null || activeView != View.ROLES) {
             return;
         }
         structureResizeDebounce.playFromStart();
     }
 
     private void renderStructureDiagram() {
-        if (!structureViewActive || !structureCard.isManaged()) {
+        if (activeView != View.ROLES || !structureCard.isManaged()) {
             return;
         }
 

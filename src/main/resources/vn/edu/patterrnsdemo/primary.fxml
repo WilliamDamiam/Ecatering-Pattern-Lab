@@ -8,6 +8,8 @@
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
+<?import vn.edu.patterrnsdemo.UmlDiagramView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.Region?>
@@ -54,6 +56,10 @@
                     <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="sidebar-heading">
                         <Label styleClass="sidebar-title" text="Danh mục pattern" />
                         <Region HBox.hgrow="ALWAYS" />
+                        <ToggleButton fx:id="favoritesOnlyButton" text="★" accessibleText="Chỉ hiện mẫu yêu thích"
+                                      mnemonicParsing="false" onAction="#applyFilters" styleClass="favorite-filter">
+                            <tooltip><Tooltip text="Chỉ hiện mẫu yêu thích" /></tooltip>
+                        </ToggleButton>
                         <Label fx:id="visiblePatternCountLabel" styleClass="count-chip-text"
                                accessibleText="Số pattern đang hiển thị" />
                     </HBox>
@@ -109,7 +115,7 @@
                             </VBox>
 
                             <VBox alignment="CENTER_RIGHT" spacing="8.0">
-                                <Button fx:id="runButton" mnemonicParsing="false"
+                                <Button fx:id="runButton" mnemonicParsing="false" text="▶  Chạy mô phỏng"
                                         onAction="#handleRunTestButton" styleClass="run-button" />
                                 <HBox alignment="CENTER_RIGHT" spacing="6.0">
                                     <Region fx:id="readyDot" styleClass="ready-dot" />
@@ -132,11 +138,13 @@
                             <Label styleClass="info-label" text="Mục đích" />
                             <Label fx:id="patternIntentLabel" styleClass="info-value" textOverrun="ELLIPSIS" />
                         </HBox>
+                        <ToggleButton fx:id="favoriteButton" text="☆  Lưu mẫu" mnemonicParsing="false"
+                                      onAction="#toggleFavorite" styleClass="favorite-action" />
                     </HBox>
 
                     <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="workspace-toolbar">
                         <Region fx:id="workspaceModeDot" styleClass="console-dot" />
-                        <VBox spacing="1.0">
+                        <VBox spacing="1.0" minWidth="0.0">
                             <Label fx:id="workspaceModeTitle" styleClass="console-label" />
                             <Label fx:id="workspaceModeCaption" styleClass="console-caption" textOverrun="ELLIPSIS" />
                         </VBox>
@@ -148,7 +156,9 @@
                                           styleClass="view-switch-button" text="Kết quả" />
                             <ToggleButton fx:id="structureViewButton" mnemonicParsing="false"
                                           onAction="#showStructureView" styleClass="view-switch-button"
-                                          text="Sơ đồ" />
+                                          text="Vai trò" />
+                            <ToggleButton fx:id="umlViewButton" mnemonicParsing="false"
+                                          onAction="#showUmlView" styleClass="view-switch-button" text="UML" />
                         </HBox>
 
                         <HBox fx:id="outputActionsBox" alignment="CENTER_RIGHT" spacing="5.0">
@@ -203,6 +213,7 @@
                                 </HBox>
                             </VBox>
                         </StackPane>
+                        <UmlDiagramView fx:id="umlCard" managed="false" visible="false" />
                     </StackPane>
                 </VBox>
             </items>
@@ -212,7 +223,7 @@
             <Region fx:id="footerStatusDot" styleClass="footer-status-dot" />
             <Label fx:id="footerLoadedLabel" styleClass="footer-text-muted" />
             <Region HBox.hgrow="ALWAYS" />
-            <Label styleClass="footer-shortcut" text="Ctrl+K  Tìm  ·  Ctrl+D  Sơ đồ  ·  Enter  Chạy  ·  Esc  Xóa" />
+            <Label styleClass="footer-shortcut" text="Ctrl+K  Tìm  ·  Ctrl+D  Vai trò  ·  Ctrl+U  UML  ·  Enter  Chạy" />
             <Region styleClass="footer-separator" />
             <Label styleClass="footer-copyright" text="Trương Hoàng Vũ · 2026" />
         </HBox>
