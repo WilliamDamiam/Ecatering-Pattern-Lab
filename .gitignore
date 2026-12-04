@@ -6,3 +6,7 @@ installer-final/
 portable/
 *.iml
 *.log
+*.jks
+*.keystore
+*.p12
+*.pfx

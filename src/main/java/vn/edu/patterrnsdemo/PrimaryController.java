@@ -207,7 +207,7 @@ public class PrimaryController implements Initializable {
     private final ObservableList<String> visiblePatterns = FXCollections.observableArrayList();
     private final Set<String> favorites = new HashSet<>();
     private final FavoritePatterns favoriteStore = new FavoritePatterns(
-            Path.of(System.getProperty("user.home"), ".ecatering-pattern-lab", "favorites"));
+            Path.of(System.getProperty("user.home"), ".ecatering-pattern-lab", "favorites"), PATTERNS.keySet());
     private PatternFamily activeFamily;
     private SequentialTransition toastAnimation;
     private Timeline consoleRevealTimeline;

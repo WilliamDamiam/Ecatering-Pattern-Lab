@@ -71,7 +71,7 @@ public class App extends Application {
         );
         primaryStage.getIcons().add(appIcon);
 
-        Parent firstView = loadFXML("primary");
+        Parent firstView = loadFXML(ScreenView.PRIMARY);
         contentHost = new StackPane(firstView);
         contentHost.getStyleClass().add("window-content-host");
         VBox.setVgrow(contentHost, Priority.ALWAYS);
@@ -314,12 +314,12 @@ public class App extends Application {
     /**
      * Chuyển màn hình nhưng giữ nguyên title bar và kích thước cửa sổ.
      */
-    public static void setRoot(String fxml) throws IOException {
+    static void setRoot(ScreenView view) throws IOException {
         if (contentHost == null) {
             throw new IllegalStateException("Cửa sổ ứng dụng chưa được khởi tạo");
         }
 
-        Parent nextView = loadFXML(fxml);
+        Parent nextView = loadFXML(view);
         nextView.setOpacity(0);
         contentHost.getChildren().setAll(nextView);
 
@@ -329,9 +329,20 @@ public class App extends Application {
         transition.play();
     }
 
-    private static Parent loadFXML(String fxml) throws IOException {
-        URL resource = requireResource(fxml + ".fxml");
+    private static Parent loadFXML(ScreenView view) throws IOException {
+        URL resource = requireResource(view.resourceName);
         return new FXMLLoader(resource).load();
+    }
+
+    enum ScreenView {
+        PRIMARY("primary.fxml"),
+        SECONDARY("secondary.fxml");
+
+        private final String resourceName;
+
+        ScreenView(String resourceName) {
+            this.resourceName = resourceName;
+        }
     }
 
     private static URL requireResource(String fileName) throws IOException {

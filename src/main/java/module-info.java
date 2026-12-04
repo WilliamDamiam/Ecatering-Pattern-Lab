@@ -7,5 +7,5 @@ module vn.edu.patterrnsdemo
     opens vn.edu.patterrnsdemo to javafx.fxml;
 
     // Cho phép JavaFX khởi chạy lớp App
-    exports vn.edu.patterrnsdemo;
+    exports vn.edu.patterrnsdemo to javafx.graphics;
 }

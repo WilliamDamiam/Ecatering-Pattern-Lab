@@ -4,9 +4,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import vn.edu.patterrnsdemo.uml.UmlDiagram;
 
@@ -52,16 +56,37 @@ final class PlantUmlExport {
     }
 
     static void save(UmlDiagram diagram, Path target) throws IOException {
-        Path temp = Files.createTempFile(target.toAbsolutePath().getParent(), ".uml-", ".tmp");
+        Path destination = target.toAbsolutePath().normalize();
+        Path parent = destination.getParent();
+        if (parent == null || !destination.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".puml")) {
+            throw new IOException("Tệp xuất sơ đồ phải có phần mở rộng .puml.");
+        }
+        checkDestination(destination);
+
+        Path temp = Files.createTempFile(parent, ".uml-", ".tmp");
         try {
-            Files.writeString(temp, source(diagram), StandardCharsets.UTF_8);
+            Files.writeString(temp, source(diagram), StandardCharsets.UTF_8,
+                    StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+            checkDestination(destination);
             try {
-                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException unsupported) {
-                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+                checkDestination(destination);
+                Files.move(temp, destination, StandardCopyOption.REPLACE_EXISTING);
             }
         } finally {
             Files.deleteIfExists(temp);
+        }
+    }
+
+    private static void checkDestination(Path destination) throws IOException {
+        BasicFileAttributes parent = LocalFiles.attributesIfPresent(destination.getParent());
+        if (parent == null || !LocalFiles.isPlainDirectory(parent)) {
+            throw new IOException("Hãy chọn một thư mục lưu sơ đồ hợp lệ.");
+        }
+        BasicFileAttributes attributes = LocalFiles.attributesIfPresent(destination);
+        if (attributes != null && !LocalFiles.isPlainFile(attributes)) {
+            throw new IOException("Chỉ có thể thay thế tệp .puml thông thường.");
         }
     }
 }
